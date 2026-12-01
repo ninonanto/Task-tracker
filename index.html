@@ -143,6 +143,67 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
 .sync .dot.err::before { background: var(--crit); }
 .sync #refresh { margin-left: auto; }
 .err-text { color: var(--crit); font-size: 13px; min-height: 1.2em; margin: 8px 0 0; }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted);
+  padding: 8px 14px; font-weight: 600; margin-bottom: -1px;
+}
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button:hover { color: var(--ink); }
+.view[hidden] { display: none; }
+.view { display: flex; flex-direction: column; gap: 18px; }
+.pill.trip { background: var(--accent-soft); color: var(--accent); cursor: pointer; border: 0; font: inherit; font-size: 12px; font-weight: 600; }
+
+/* ---------- trips ---------- */
+.lockbox { text-align: center; padding: 32px 16px; }
+.lockbox p { color: var(--muted); margin: 6px 0 14px; }
+.money { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.money div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.money b { display: block; font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.money span { font-size: 13px; color: var(--muted); }
+.money .owe b { color: var(--crit); }
+.money .ret b { color: var(--warn); }
+.tile[data-t="advance"] { border-top-color: var(--warn); }
+.tile[data-t="claimdue"] { border-top-color: var(--crit); }
+.tile[data-t="payment"] { border-top-color: var(--accent); }
+.tile[data-t="settled"] { border-top-color: var(--ok); }
+.trip { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--idle); border-radius: 6px; padding: 12px; }
+.trip[data-s="adv_req"], .trip[data-s="adv_rcv"] { border-left-color: var(--warn); }
+.trip[data-s="done"] { border-left-color: var(--warn); }
+.trip[data-s="submitted"], .trip[data-s="approved"] { border-left-color: var(--accent); }
+.trip[data-s="settled"] { border-left-color: var(--ok); }
+.trip.late { border-left-color: var(--crit); }
+.trip-top { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: start; }
+.trip .tid { font-family: var(--font-display); color: var(--accent); font-size: 14px; letter-spacing: .02em; }
+.trip .title { font-weight: 600; overflow-wrap: anywhere; }
+.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.nums div { font-size: 12px; color: var(--muted); }
+.nums b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.nums .neg b { color: var(--crit); }
+.nums .pos b { color: var(--warn); }
+@media (max-width: 560px) { .nums { grid-template-columns: 1fr 1fr; } .trip-top { grid-template-columns: 1fr; } .trip-top .ctl { justify-content: flex-start; } }
+.pill.st-planned { background: var(--line); }
+.pill.st-adv_req, .pill.st-adv_rcv, .pill.st-done { background: var(--warn-soft); color: var(--warn); }
+.pill.st-submitted, .pill.st-approved { background: var(--accent-soft); color: var(--accent); }
+.pill.st-settled { background: var(--ok-soft); color: var(--ok); }
+.next { font-size: 13px; margin-top: 6px; }
+.next strong { color: var(--ink); }
+.exp { margin-top: 10px; }
+.exp[hidden] { display: none; }
+.exp table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }
+.exp td:first-child { white-space: nowrap; }
+.exp th, .exp td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.exp th { color: var(--muted); font-weight: 500; font-size: 12px; }
+.exp td.n, .exp th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exp tfoot td { font-weight: 600; border-bottom: 0; }
+.exp a { color: var(--accent); }
+.exp .wrapx { overflow-x: auto; }
+.exp .bar2 { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+.hint { font-size: 12px; color: var(--muted); }
+.form h3 { grid-column: 1 / -1; font-size: 13px; margin: 6px 0 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.form [hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -152,11 +213,16 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
       <h1>Task Tracker</h1>
       <p id="today"></p>
     </div>
-    <div class="progress" aria-label="Completion">
+    <div class="progress" id="progress" aria-label="Completion">
       <div class="label"><span><strong id="pDone">0</strong> of <span id="pAll">0</span> done</span><strong id="pPct">0%</strong></div>
       <div class="bar"><i id="pBar"></i></div>
     </div>
   </header>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabTasks" data-view="tasks" aria-selected="true">Tasks</button>
+    <button type="button" role="tab" id="tabTrips" data-view="trips" aria-selected="false">Trips &amp; Payments</button>
+  </nav>
 
   <div class="sync">
     <span id="syncState" class="dot">Connecting…</span>
@@ -166,6 +232,7 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
 
   <div class="notice" id="notice" hidden></div>
 
+<div class="view" id="viewTasks">
   <section class="tiles" aria-label="Summary, select one to filter">
     <button class="tile" data-f="open" aria-pressed="false"><b id="nOpen">0</b><span>Open</span></button>
     <button class="tile" data-f="doing" aria-pressed="false"><b id="nDoing">0</b><span>In progress</span></button>
@@ -198,6 +265,43 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
   <section class="list" id="list" aria-live="polite"><div class="empty">Loading tasks…</div></section>
 </div>
 
+<div class="view" id="viewTrips" hidden>
+  <section class="panel lockbox" id="tLocked">
+    <h2 style="font-family:var(--font-display);margin:0">Trips &amp; Payments is locked</h2>
+    <p id="tLockMsg">Trip costs, advances and claims need the finance passcode.</p>
+    <button class="btn" id="tUnlock" type="button">Enter finance passcode</button>
+  </section>
+
+  <div id="tBody" class="view" hidden>
+    <section class="tiles" aria-label="Trip summary, select one to filter">
+      <button class="tile" data-t="open" aria-pressed="false"><b id="tnOpen">0</b><span>Open trips</span></button>
+      <button class="tile" data-t="advance" aria-pressed="false"><b id="tnAdvance">0</b><span>Waiting for advance</span></button>
+      <button class="tile" data-t="claimdue" aria-pressed="false"><b id="tnClaim">0</b><span>Claim not submitted</span></button>
+      <button class="tile" data-t="payment" aria-pressed="false"><b id="tnPay">0</b><span>Waiting for Finance</span></button>
+      <button class="tile" data-t="settled" aria-pressed="false"><b id="tnSettled">0</b><span>Settled</span></button>
+    </section>
+
+    <section class="money" aria-label="Money summary">
+      <div><b id="mSpent">$0.00</b><span id="mSpentLbl">Spent (all trips shown)</span></div>
+      <div><b id="mOut">$0.00</b><span>Advances not yet settled</span></div>
+      <div class="owe"><b id="mOwe">$0.00</b><span>Finance still owes staff</span></div>
+      <div class="ret"><b id="mRet">$0.00</b><span>Staff still to return</span></div>
+    </section>
+
+    <section class="tools">
+      <label class="f grow">Search<input id="tq" type="search" placeholder="Trip ID, purpose, place or traveller"></label>
+      <label class="f">Type<select id="tType"><option value="">All types</option></select></label>
+      <label class="f">Period<select id="tPeriod"><option value="">All dates</option></select></label>
+      <button class="btn ghost" id="tClear" type="button">Show all</button>
+      <button class="btn" id="tNew" type="button">New trip</button>
+    </section>
+
+    <div class="count" id="tCount"></div>
+    <section class="list" id="tList" aria-live="polite"><div class="empty">Loading trips…</div></section>
+  </div>
+</div>
+</div>
+
 <dialog id="dlg">
   <form id="editForm" method="dialog" autocomplete="off">
     <h2>Edit task</h2>
@@ -212,6 +316,7 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
         <select id="eStatus"><option value="todo">To do</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select>
       </label>
       <label class="f full">Notes<textarea id="eNotes" maxlength="2000" placeholder="Details, blockers, next step"></textarea></label>
+      <label class="f full">Linked trip (optional)<input id="eTrip" maxlength="20" list="tripIds" placeholder="e.g. TR-2026-004"></label>
     </div>
     <div class="stamp" id="eStamp"></div>
     <div class="actions">
@@ -221,6 +326,79 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
         <button class="btn" id="eSave" type="submit">Save changes</button>
       </div>
     </div>
+  </form>
+</dialog>
+
+<datalist id="tripIds"></datalist>
+<datalist id="people"></datalist>
+
+<dialog id="tripDlg">
+  <form id="tripForm" method="dialog" autocomplete="off">
+    <h2 id="trTitle">New trip</h2>
+    <div class="form">
+      <label class="f full">Purpose<input id="trPurpose" required maxlength="200" placeholder="e.g. Q4 station audit – Leg 2 (Battambang, Siem Reap)"></label>
+      <label class="f">Type<select id="trType"></select></label>
+      <label class="f">Payment
+        <select id="trPayment"><option value="advance">Cash advance, then settle</option><option value="reimburse">Pay first, then reimburse</option></select>
+      </label>
+      <label class="f full">Destination / stations<input id="trDest" maxlength="300" placeholder="Places or station names"></label>
+      <label class="f full">Travellers<input id="trTravellers" maxlength="200" placeholder="Names, separated by commas"></label>
+      <label class="f">Start date<input id="trStart" type="date"></label>
+      <label class="f">End date<input id="trEnd" type="date"></label>
+      <label class="f">Budget (USD)<input id="trBudget" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label class="f" id="trAdvWrap">Advance (USD)<input id="trAdvance" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label class="f full">Status<select id="trStatus"></select></label>
+      <h3>Payment dates</h3>
+      <label class="f" id="trAdvReqWrap">Advance requested<input id="trAdvReq" type="date"></label>
+      <label class="f" id="trAdvRcvWrap">Advance received<input id="trAdvRcv" type="date"></label>
+      <label class="f">Claim submitted<input id="trSubmitted" type="date"></label>
+      <label class="f">Approved<input id="trApproved" type="date"></label>
+      <label class="f">Settled / paid<input id="trSettled" type="date"></label>
+      <label class="f">Approved by<input id="trApprovedBy" maxlength="80"></label>
+      <label class="f full">Notes<textarea id="trNotes" maxlength="2000" placeholder="Request numbers, Finance contact, anything pending"></textarea></label>
+    </div>
+    <p class="hint">Changing the status fills in today's date for that step if it is empty. You can correct any date.</p>
+    <div class="stamp" id="trStamp"></div>
+    <div class="actions">
+      <button class="btn ghost" id="trDelete" type="button">Delete trip</button>
+      <div>
+        <button class="btn ghost" id="trCancel" type="button">Cancel</button>
+        <button class="btn" type="submit">Save trip</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="expDlg">
+  <form id="expForm" method="dialog" autocomplete="off">
+    <h2 id="exTitle">Add expense</h2>
+    <div class="form">
+      <label class="f">Date<input id="exDate" type="date" required></label>
+      <label class="f">Category<select id="exCat"></select></label>
+      <label class="f full">Description<input id="exDesc" maxlength="300" placeholder="e.g. Hotel 2 nights, Siem Reap"></label>
+      <label class="f">Amount<input id="exAmount" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+      <label class="f">Currency<select id="exCur"><option value="USD">USD</option><option value="KHR">KHR (Riel)</option></select></label>
+      <label class="f full">Paid by<input id="exPaidBy" maxlength="80" list="people" placeholder="Who paid"></label>
+      <label class="f full">Receipt link<input id="exReceipt" type="url" maxlength="500" placeholder="Google Drive link to the receipt photo"></label>
+    </div>
+    <p class="hint" id="exRate"></p>
+    <p class="err-text" id="exErr"></p>
+    <div class="actions">
+      <button class="btn ghost" id="exDelete" type="button">Delete expense</button>
+      <div>
+        <button class="btn ghost" id="exCancel" type="button">Cancel</button>
+        <button class="btn" type="submit">Save expense</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fkeyDlg">
+  <form id="fkeyForm" method="dialog" autocomplete="off">
+    <h2>Enter finance passcode</h2>
+    <label class="f">Finance passcode<input id="fkeyInput" type="password" required></label>
+    <p class="err-text" id="fkeyErr"></p>
+    <div class="actions"><button class="btn ghost" id="fkeyCancel" type="button">Cancel</button><div><button class="btn" type="submit">Open Trips</button></div></div>
   </form>
 </dialog>
 
@@ -290,6 +468,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   var KEY_STORE = "task-tracker-passcode";
   var passcode = "";
   try { passcode = localStorage.getItem(KEY_STORE) || ""; } catch (e) {}
+  var FKEY_STORE = "task-tracker-finance-passcode";
+  var fkey = "";
+  try { fkey = localStorage.getItem(FKEY_STORE) || ""; } catch (e) {}
   var pending = 0;                 // writes still on their way to the Sheet
   var writeQueue = Promise.resolve();
 
@@ -301,6 +482,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function api(payload) {
     payload.key = passcode;
+    if (fkey) payload.fkey = fkey;
     return fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },   // plain text avoids a CORS pre-check
@@ -321,6 +503,13 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       try { localStorage.removeItem(KEY_STORE); } catch (x) {}
       setSync("err", "Passcode needed");
       askPasscode(loaded ? "The passcode was not accepted. Enter it again." : "");
+      return;
+    }
+    if (e && (e.code === "wrong_finance_passcode" || e.code === "finance_not_set")) {
+      lockTrips(e.code === "finance_not_set"
+        ? "The finance passcode has not been set yet. In Apps Script, change FINANCE_PASSCODE and deploy a new version."
+        : "The finance passcode was not accepted. Enter it again.");
+      setSync("err", "Finance passcode needed");
       return;
     }
     setSync("err", what + " failed at " + timeNow());
@@ -344,17 +533,21 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     }).catch(function (e) { if (!loaded) { loaded = true; render(); } handleError(e, "Loading"); });
   }
 
-  function send(payload) {
+  function send(payload, isTrip) {
     pending++;
     setSync("busy", "Saving…");
     writeQueue = writeQueue.then(function () {
       return api(payload).then(function (j) {
         pending--;
-        if (pending === 0) { applyServer(j.tasks); notice(""); setSync("ok", "Saved to Google Sheet at " + timeNow()); }
+        if (pending === 0) {
+          if (isTrip) applyTrips(j); else applyServer(j.tasks);
+          notice(""); setSync("ok", "Saved to Google Sheet at " + timeNow());
+        }
       }).catch(function (e) {
         pending--;
         handleError(e, "Saving");
-        if (pending === 0 && !(e && e.code === "wrong_passcode")) loadTasks();   // show what the Sheet really holds
+        var authErr = e && /passcode|finance_not_set/.test(e.code || "");
+        if (pending === 0 && !authErr) { if (isTrip) loadTrips(); else loadTasks(); }   // show what the Sheet really holds
       });
     });
     return writeQueue;
@@ -392,15 +585,21 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       applyServer(j.tasks); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
     }).catch(function (err) {
       if (err && err.code === "wrong_passcode") { $("keyErr").textContent = "That passcode is not correct. Try again."; passcode = ""; }
-      else { $("keyErr").textContent = "Could not reach the Google Sheet. Check your connection and try again."; }
+      else if (err && err.code === "server_error") { $("keyErr").textContent = "The script ran but reported a problem: " + (err.detail || "unknown error"); }
+      else if (err && err.code === "http") { $("keyErr").textContent = "Google answered with error " + err.detail + ". Check the web app URL in this file."; }
+      else { $("keyErr").textContent = "Google blocked the request. In Apps Script, set the deployment's \"Who has access\" to \"Anyone\" and deploy a new version."; }
     });
   });
   $("keyDlg").addEventListener("cancel", function (e) { e.preventDefault(); });   // passcode is required
   $("lock").addEventListener("click", function () {
+    if (view === "trips") { lockTrips("Trips locked. Enter the finance passcode to open them again."); return; }
     passcode = ""; try { localStorage.removeItem(KEY_STORE); } catch (x) {}
     askPasscode("");
   });
-  $("refresh").addEventListener("click", function () { if (pending === 0) loadTasks(); });
+  $("refresh").addEventListener("click", function () {
+    if (pending !== 0) return;
+    if (view === "trips" && fkey) loadTrips(); else loadTasks();
+  });
 
   function setStatus(t, s) {
     if (t.status === s) return;
@@ -419,7 +618,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       if (filter === "done" && t.status !== "done") return false;
       if (filter === "overdue" && !isOverdue(t)) return false;
       if (owner && (t.owner || "") !== owner) return false;
-      if (q && ((t.title || "") + " " + (t.owner || "") + " " + (t.notes || "")).toLowerCase().indexOf(q) < 0) return false;
+      if (q && ((t.title || "") + " " + (t.owner || "") + " " + (t.notes || "") + " " + (t.tripId || "")).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     out.sort(function (a, b) {
@@ -463,7 +662,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       "<div>" +
         '<div class="title">' + esc(t.title) + "</div>" +
         '<div class="meta"><span class="pill ' + esc(t.priority) + '">' + esc(PRI[t.priority] || "Medium") + "</span>" +
-          (t.owner ? "<span>" + esc(t.owner) + "</span>" : "<span>Unassigned</span>") + dueChip(t) + tail + "</div>" +
+          (t.owner ? "<span>" + esc(t.owner) + "</span>" : "<span>Unassigned</span>") + dueChip(t) + tail +
+          (t.tripId ? '<button type="button" class="pill trip" data-act="trip" data-trip="' + esc(t.tripId) + '" title="Open this trip in Trips &amp; Payments">Trip ' + esc(t.tripId) + "</button>" : "") + "</div>" +
         (t.notes ? '<div class="notes">' + esc(t.notes) + "</div>" : "") +
       "</div>" +
       '<div class="ctl">' +
@@ -535,11 +735,13 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (e.target.dataset.act === "status") setStatus(t, e.target.value);
   });
   $("list").addEventListener("click", function (e) {
+    if (e.target.dataset.act === "trip") { openTripFromTask(e.target.dataset.trip); return; }
     if (e.target.dataset.act !== "edit") return;
     var t = find(e.target); if (!t) return;
     editingId = t.id; deleteArmed = false;
     $("eTitle").value = t.title || ""; $("eOwner").value = t.owner || ""; $("eDue").value = t.due || "";
     $("ePriority").value = t.priority || "medium"; $("eStatus").value = t.status || "todo"; $("eNotes").value = t.notes || "";
+    $("eTrip").value = t.tripId || "";
     $("eDelete").textContent = "Delete task"; $("eDelete").className = "btn ghost";
     $("eStamp").textContent = "Created " + fmtStamp(t.createdAt) + (t.completedAt ? " · Completed " + fmtStamp(t.completedAt) : "");
     var d = $("dlg");
@@ -561,11 +763,463 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var s = $("eStatus").value;
     var n = Object.assign({}, t, {
       title: title, owner: $("eOwner").value.trim(), due: $("eDue").value, priority: $("ePriority").value,
-      status: s, notes: $("eNotes").value.trim(), updatedAt: Date.now()
+      status: s, notes: $("eNotes").value.trim(), tripId: $("eTrip").value.trim().toUpperCase(), updatedAt: Date.now()
     });
     if (s === "done" && t.status !== "done") n.completedAt = Date.now();
     if (s !== "done") n.completedAt = null;
     closeDlg(); putTask(n);
+  });
+
+  /* ================= Trips & Payments ================= */
+  var TSTATUS = { planned: "Planned", adv_req: "Advance requested", adv_rcv: "Advance received", done: "Trip completed",
+    submitted: "Claim submitted", approved: "Approved", settled: "Settled" };
+  var TORDER = ["planned", "adv_req", "adv_rcv", "done", "submitted", "approved", "settled"];
+  var STEP_DATE = { adv_req: "advReq", adv_rcv: "advRcv", submitted: "submitted", approved: "approved", settled: "settled" };
+  var PAYLBL = { advance: "Cash advance", reimburse: "Reimbursement" };
+
+  var view = "tasks";
+  var trips = [], expenses = [], tripsLoaded = false;
+  var rate = 4000, claimDueDays = 7;
+  var types = ["Audit", "Site visit", "Maintenance", "Meeting", "Training", "Other"];
+  var cats = ["Fuel", "Transport", "Accommodation", "Per diem", "Meals", "Tolls & parking", "Other"];
+  var tFilter = "", openExp = {};
+  var editingTrip = null, tripDelArmed = false;
+  var editingExp = null, expTripId = null, expDelArmed = false;
+
+  function rank(s) { return TORDER.indexOf(s); }
+  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function usd(n) {
+    n = r2(n);
+    return (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function amt(x) { return x.currency === "KHR" ? "KHR " + Math.round(x.amount).toLocaleString() : usd(x.amount); }
+  function openDlg(d) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  function shutDlg(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function quarterOf(d) { return d ? d.slice(0, 4) + "-Q" + (Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1) : ""; }
+
+  function calc(t) {
+    var ex = expenses.filter(function (x) { return x.tripId === t.id; });
+    var actual = r2(ex.reduce(function (s, x) { return s + (Number(x.usd) || 0); }, 0));
+    var adv = t.payment === "advance" ? r2(t.advance) : 0;
+    return { ex: ex, actual: actual, adv: adv, bal: r2(adv - actual) };   // + staff returns, - Finance pays staff
+  }
+  function daysSinceEnd(t) {               // trip has ended but the claim is not in yet
+    if (!t.end || rank(t.status) >= rank("submitted")) return null;
+    var d = -dayDiff(t.end);
+    return d > 0 ? d : null;
+  }
+  function isLate(t) { var d = daysSinceEnd(t); return d !== null && d > claimDueDays; }
+  function nextStep(t) {
+    if (daysSinceEnd(t) !== null && t.status !== "adv_req") return "Add all expenses, then submit the claim";
+    switch (t.status) {
+      case "planned": return t.payment === "advance" ? "Request the cash advance" : "Travel and keep every receipt";
+      case "adv_req": return "Collect the advance from Finance";
+      case "adv_rcv": return "Travel and keep every receipt";
+      case "done": return "Add all expenses, then submit the claim";
+      case "submitted": return "Waiting for approval";
+      case "approved": var c = calc(t);
+        if (c.bal > 0) return "Return " + usd(c.bal) + " to Finance";
+        if (c.bal < 0) return "Waiting for Finance to pay " + usd(-c.bal);
+        return "Mark as settled";
+      default: return "";
+    }
+  }
+
+  /* ---------- loading / locking ---------- */
+  function lockTrips(msg) {
+    fkey = ""; tripsLoaded = false; trips = []; expenses = [];
+    try { localStorage.removeItem(FKEY_STORE); } catch (x) {}
+    $("tLockMsg").textContent = msg || "Trip costs, advances and claims need the finance passcode.";
+    $("tLocked").hidden = false; $("tBody").hidden = true;
+    updateTripIds();
+  }
+  function applyTrips(j) {
+    if (pending > 0) return;
+    trips = Array.isArray(j.trips) ? j.trips : [];
+    expenses = Array.isArray(j.expenses) ? j.expenses : [];
+    if (j.rate) rate = Number(j.rate) || rate;
+    if (j.claimDueDays) claimDueDays = Number(j.claimDueDays) || claimDueDays;
+    if (Array.isArray(j.types) && j.types.length) types = j.types;
+    if (Array.isArray(j.categories) && j.categories.length) cats = j.categories;
+    tripsLoaded = true;
+    $("tLocked").hidden = true; $("tBody").hidden = false;
+    updateTripIds(); renderTrips();
+  }
+  function loadTrips() {
+    if (!fkey) { lockTrips(""); return; }
+    setSync("busy", "Loading trips…");
+    return api({ action: "trips_list" }).then(function (j) {
+      applyTrips(j); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
+    }).catch(function (e) { handleError(e, "Loading trips"); });
+  }
+  function updateTripIds() {
+    $("tripIds").innerHTML = trips.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.purpose) + "</option>"; }).join("");
+    var names = {};
+    trips.forEach(function (t) { (t.travellers || "").split(",").forEach(function (n) { n = n.trim(); if (n) names[n] = 1; }); });
+    expenses.forEach(function (x) { if (x.paidBy) names[x.paidBy] = 1; });
+    tasks.forEach(function (t) { if (t.owner) names[t.owner] = 1; });
+    $("people").innerHTML = Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join("");
+  }
+
+  $("tUnlock").addEventListener("click", function () {
+    $("fkeyErr").textContent = ""; $("fkeyInput").value = ""; openDlg($("fkeyDlg")); $("fkeyInput").focus();
+  });
+  $("fkeyCancel").addEventListener("click", function () { shutDlg($("fkeyDlg")); });
+  $("fkeyForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("fkeyInput").value.trim(); if (!v) return;
+    fkey = v;
+    $("fkeyErr").textContent = "Checking…";
+    api({ action: "trips_list" }).then(function (j) {
+      try { localStorage.setItem(FKEY_STORE, fkey); } catch (x) {}
+      shutDlg($("fkeyDlg"));
+      applyTrips(j); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
+    }).catch(function (err) {
+      fkey = "";
+      if (err && err.code === "wrong_finance_passcode") $("fkeyErr").textContent = "That finance passcode is not correct. Try again.";
+      else if (err && err.code === "finance_not_set") $("fkeyErr").textContent = "The finance passcode has not been set in Apps Script yet. Change FINANCE_PASSCODE there and deploy a new version.";
+      else if (err && err.code === "wrong_passcode") { shutDlg($("fkeyDlg")); handleError(err, "Loading"); }
+      else if (err && err.code === "server_error") $("fkeyErr").textContent = "The script reported a problem: " + (err.detail || "unknown error");
+      else $("fkeyErr").textContent = "Could not reach the Google Sheet. Check your connection and that the new script version is deployed.";
+    });
+  });
+
+  /* ---------- view switching ---------- */
+  function showView(v) {
+    view = v;
+    $("tabTasks").setAttribute("aria-selected", v === "tasks" ? "true" : "false");
+    $("tabTrips").setAttribute("aria-selected", v === "trips" ? "true" : "false");
+    $("viewTasks").hidden = v !== "tasks";
+    $("viewTrips").hidden = v !== "trips";
+    $("progress").style.visibility = v === "tasks" ? "visible" : "hidden";
+    $("lock").textContent = v === "trips" ? "Lock trips" : "Change passcode";
+    if (v === "trips") {
+      if (!fkey) lockTrips("");
+      else if (!tripsLoaded) { $("tLocked").hidden = true; $("tBody").hidden = false; $("tList").innerHTML = '<div class="empty">Loading trips…</div>'; loadTrips(); }
+      else renderTrips();
+    }
+  }
+  $("tabTasks").addEventListener("click", function () { showView("tasks"); });
+  $("tabTrips").addEventListener("click", function () { showView("trips"); });
+
+  function openTripFromTask(id) {
+    showView("trips");
+    $("tq").value = id; tFilter = ""; openExp[id] = true;
+    if (tripsLoaded) renderTrips();
+  }
+
+  /* ---------- filters & render ---------- */
+  function baseTrips() {        // search, type and period filters (not the tiles)
+    var q = $("tq").value.trim().toLowerCase(), ty = $("tType").value, per = $("tPeriod").value;
+    return trips.filter(function (t) {
+      if (ty && t.type !== ty) return false;
+      if (per) {
+        var d = t.start || t.end || "";
+        if (per.indexOf("y:") === 0 ? d.slice(0, 4) !== per.slice(2) : quarterOf(d) !== per.slice(2)) return false;
+      }
+      if (q && [t.id, t.purpose, t.destination, t.travellers, t.notes, t.type].join(" ").toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function tileMatch(t, f) {
+    if (f === "open") return t.status !== "settled";
+    if (f === "advance") return t.payment === "advance" && (t.status === "planned" || t.status === "adv_req");
+    if (f === "claimdue") return daysSinceEnd(t) !== null;
+    if (f === "payment") return t.status === "submitted" || t.status === "approved";
+    if (f === "settled") return t.status === "settled";
+    return true;
+  }
+
+  function fillSelect(sel, values, allLabel) {
+    var cur = sel.value;
+    sel.innerHTML = (allLabel ? '<option value="">' + allLabel + "</option>" : "") +
+      values.map(function (v) { var o = Array.isArray(v) ? v : [v, v]; return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>"; }).join("");
+    if (cur && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+  }
+  function periodOptions() {
+    var qs = {}, ys = {};
+    trips.forEach(function (t) { var d = t.start || t.end; if (d) { qs[quarterOf(d)] = 1; ys[d.slice(0, 4)] = 1; } });
+    var cur = quarterOf(todayStr()); qs[cur] = 1; ys[cur.slice(0, 4)] = 1;
+    var out = [];
+    Object.keys(ys).sort().reverse().forEach(function (y) {
+      out.push(["y:" + y, "Year " + y]);
+      Object.keys(qs).filter(function (q) { return q.slice(0, 4) === y; }).sort().reverse().forEach(function (q) {
+        out.push(["q:" + q, q.slice(5) + " " + y + (q === cur ? " (this quarter)" : "")]);
+      });
+    });
+    return out;
+  }
+
+  function tripCard(t) {
+    var c = calc(t), late = isLate(t), since = daysSinceEnd(t);
+    var opts = TORDER.filter(function (s) { return t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv"); })
+      .map(function (s) { return '<option value="' + s + '"' + (t.status === s ? " selected" : "") + ">" + TSTATUS[s] + "</option>"; }).join("");
+    var dates = t.start ? fmtDate(t.start) + (t.end && t.end !== t.start ? " – " + fmtDate(t.end) : "") : "No dates";
+    var balCell;
+    if (t.payment === "reimburse") balCell = '<div class="' + (c.actual > 0 ? "neg" : "") + '">Finance pays staff<b>' + usd(c.actual) + "</b></div>";
+    else if (c.bal > 0 && rank(t.status) < rank("done")) balCell = "<div>Advance not yet spent<b>" + usd(c.bal) + "</b></div>";
+    else if (c.bal > 0) balCell = '<div class="pos">Staff returns<b>' + usd(c.bal) + "</b></div>";
+    else if (c.bal < 0) balCell = '<div class="neg">Finance pays staff<b>' + usd(-c.bal) + "</b></div>";
+    else balCell = "<div>Balance<b>" + usd(0) + "</b></div>";
+    if (t.status === "settled") balCell = "<div>Settled" + (t.settled ? " " + esc(fmtDate(t.settled)) : "") + "<b>" + usd(Math.abs(t.payment === "reimburse" ? c.actual : c.bal)) + "</b></div>";
+    var over = t.budget > 0 && c.actual > t.budget;
+    var linked = tasks.filter(function (k) { return (k.tripId || "") === t.id; }).length;
+    var open = !!openExp[t.id];
+    var rows = c.ex.slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? -1 : 1; }).map(function (x) {
+      var u = safeUrl(x.receipt);
+      return "<tr><td>" + esc(x.date ? fmtDate(x.date) : "") + "</td><td>" + esc(x.category) + "</td><td>" + esc(x.description) +
+        "</td><td>" + esc(x.paidBy) + '</td><td class="n">' + esc(amt(x)) + '</td><td class="n">' + esc(usd(x.usd)) + "</td><td>" +
+        (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">View</a>' : '<span class="hint">None</span>') +
+        '</td><td><button class="btn ghost small" type="button" data-act="xedit" data-x="' + esc(x.id) + '">Edit</button></td></tr>';
+    }).join("");
+    return '<article class="trip' + (late ? " late" : "") + '" data-s="' + esc(t.status) + '" data-id="' + esc(t.id) + '">' +
+      '<div class="trip-top"><div>' +
+        '<div class="tid">' + esc(t.id) + " · " + esc(t.type) + "</div>" +
+        '<div class="title">' + esc(t.purpose) + "</div>" +
+        '<div class="meta"><span class="pill st-' + esc(t.status) + '">' + esc(TSTATUS[t.status] || t.status) + "</span>" +
+          (late ? '<span class="pill late">Claim overdue ' + since + " days</span>" : (since !== null ? '<span class="pill soon">Trip ended ' + since + (since === 1 ? " day" : " days") + " ago</span>" : "")) +
+          "<span>" + esc(dates) + "</span>" +
+          (t.destination ? "<span>" + esc(t.destination) + "</span>" : "") +
+          (t.travellers ? "<span>" + esc(t.travellers) + "</span>" : "") +
+          "<span>" + esc(PAYLBL[t.payment] || "") + "</span></div>" +
+        (t.status !== "settled" ? '<div class="next meta">Next: <strong>' + esc(nextStep(t)) + "</strong></div>" : "") +
+      "</div>" +
+      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '">' + opts + "</select>" +
+        '<button class="btn ghost small" type="button" data-act="tedit">Edit</button></div></div>' +
+      '<div class="nums">' +
+        "<div>Budget<b>" + (t.budget ? usd(t.budget) : "–") + "</b></div>" +
+        "<div>" + (t.payment === "advance" ? "Advance<b>" + usd(c.adv) : "Advance<b>None") + "</b></div>" +
+        '<div class="' + (over ? "neg" : "") + '">Spent' + (over ? " (over budget)" : "") + "<b>" + usd(c.actual) + "</b></div>" +
+        balCell + "</div>" +
+      '<div class="exp bar2">' +
+        '<div class="ctl" style="justify-content:flex-start">' +
+          '<button class="btn ghost small" type="button" data-act="texp" aria-expanded="' + open + '">' + (open ? "Hide" : "Show") + " expenses (" + c.ex.length + ")</button>" +
+          '<button class="btn small" type="button" data-act="xadd">Add expense</button>' +
+          (linked ? '<button class="btn ghost small" type="button" data-act="ttasks">' + linked + (linked === 1 ? " linked task" : " linked tasks") + "</button>" : "") +
+        "</div>" +
+        (t.notes ? '<span class="hint">' + esc(t.notes.length > 90 ? t.notes.slice(0, 90) + "…" : t.notes) + "</span>" : "") +
+      "</div>" +
+      '<div class="exp"' + (open ? "" : " hidden") + ">" +
+        (c.ex.length ? '<div class="wrapx"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th class="n">Amount</th><th class="n">USD</th><th>Receipt</th><th></th></tr></thead><tbody>' +
+          rows + '</tbody><tfoot><tr><td colspan="5">Total</td><td class="n">' + usd(c.actual) + '</td><td colspan="2"></td></tr></tfoot></table></div>'
+          : '<div class="empty">No expenses yet. Select Add expense for each cost, with a link to the receipt photo.</div>') +
+      "</div></article>";
+  }
+
+  function renderTrips() {
+    fillSelect($("tType"), types, "All types");
+    fillSelect($("tPeriod"), periodOptions(), "All dates");
+    var base = baseTrips();
+    $("tnOpen").textContent = base.filter(function (t) { return tileMatch(t, "open"); }).length;
+    $("tnAdvance").textContent = base.filter(function (t) { return tileMatch(t, "advance"); }).length;
+    $("tnClaim").textContent = base.filter(function (t) { return tileMatch(t, "claimdue"); }).length;
+    $("tnPay").textContent = base.filter(function (t) { return tileMatch(t, "payment"); }).length;
+    $("tnSettled").textContent = base.filter(function (t) { return tileMatch(t, "settled"); }).length;
+    document.querySelectorAll(".tile[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.t === tFilter ? "true" : "false"); });
+
+    var spent = 0, out = 0, owe = 0, ret = 0;
+    base.forEach(function (t) {
+      var c = calc(t), k = rank(t.status);
+      spent += c.actual;
+      if (t.status === "settled") return;
+      if (t.payment === "advance" && k >= rank("adv_rcv")) out += c.adv;
+      if (k >= rank("done")) { if (c.bal < 0) owe += -c.bal; else ret += c.bal; }
+    });
+    $("mSpent").textContent = usd(spent); $("mOut").textContent = usd(out);
+    $("mOwe").textContent = usd(owe); $("mRet").textContent = usd(ret);
+    var per = $("tPeriod");
+    $("mSpentLbl").textContent = "Spent, " + (per.value ? per.options[per.selectedIndex].text.replace(" (this quarter)", "") : "all dates");
+
+    var list = $("tList");
+    if (!tripsLoaded) { list.innerHTML = '<div class="empty">Loading trips…</div>'; $("tCount").textContent = ""; return; }
+    var v = base.filter(function (t) { return !tFilter || tileMatch(t, tFilter); });
+    v.sort(function (a, b) {
+      var sa = a.status === "settled" ? 1 : 0, sb = b.status === "settled" ? 1 : 0;
+      if (sa !== sb) return sa - sb;                          // settled trips sink to the bottom
+      var la = isLate(a) ? 0 : 1, lb = isLate(b) ? 0 : 1;
+      if (la !== lb) return la - lb;                          // overdue claims first
+      return (b.start || "") < (a.start || "") ? -1 : (b.start || "") > (a.start || "") ? 1 : 0;   // newest first
+    });
+    $("tCount").textContent = trips.length ? "Showing " + v.length + " of " + trips.length + (trips.length === 1 ? " trip" : " trips") : "";
+    if (!trips.length) { list.innerHTML = '<div class="empty">No trips yet. Select New trip to add your first one.</div>'; return; }
+    if (!v.length) { list.innerHTML = '<div class="empty">No trips match these filters. Select Show all to reset.</div>'; return; }
+    list.innerHTML = v.map(tripCard).join("");
+  }
+
+  document.querySelectorAll(".tile[data-t]").forEach(function (b) {
+    b.addEventListener("click", function () { tFilter = tFilter === b.dataset.t ? "" : b.dataset.t; renderTrips(); });
+  });
+  ["tq", "tType", "tPeriod"].forEach(function (id) { $(id).addEventListener("input", renderTrips); });
+  $("tClear").addEventListener("click", function () { tFilter = ""; $("tq").value = ""; $("tType").value = ""; $("tPeriod").value = ""; renderTrips(); });
+
+  /* ---------- saving ---------- */
+  function nextTripId(year) {
+    var max = 0;
+    trips.forEach(function (t) { var m = /^TR-(\d{4})-(\d+)$/.exec(t.id); if (m && Number(m[1]) === year) max = Math.max(max, Number(m[2])); });
+    return "TR-" + year + "-" + String(max + 1).padStart(3, "0");
+  }
+  function putTrip(t, isNew) {
+    var i = trips.findIndex(function (x) { return x.id === t.id; });
+    if (i >= 0) trips[i] = t; else trips.push(t);
+    updateTripIds(); renderTrips();
+    var payload = Object.assign({}, t, { isNew: !!isNew });
+    return send({ action: "trip_save", trip: payload }, true);
+  }
+  function setTripStatus(t, s) {
+    if (t.status === s) return;
+    var n = Object.assign({}, t, { status: s, updatedAt: Date.now() });
+    if (STEP_DATE[s] && !n[STEP_DATE[s]]) n[STEP_DATE[s]] = todayStr();
+    putTrip(n, false);
+  }
+
+  /* ---------- trip list events ---------- */
+  function findTrip(el) {
+    var a = el.closest(".trip"); if (!a) return null;
+    return trips.find(function (t) { return t.id === a.dataset.id; }) || null;
+  }
+  $("tList").addEventListener("change", function (e) {
+    var t = findTrip(e.target); if (!t) return;
+    if (e.target.dataset.act === "tstatus") setTripStatus(t, e.target.value);
+  });
+  $("tList").addEventListener("click", function (e) {
+    var act = e.target.dataset && e.target.dataset.act; if (!act) return;
+    var t = findTrip(e.target); if (!t) return;
+    if (act === "tedit") openTripDlg(t);
+    else if (act === "texp") { openExp[t.id] = !openExp[t.id]; renderTrips(); }
+    else if (act === "xadd") openExpDlg(t.id, null);
+    else if (act === "xedit") openExpDlg(t.id, expenses.find(function (x) { return x.id === e.target.dataset.x; }) || null);
+    else if (act === "ttasks") { showView("tasks"); $("q").value = t.id; filter = ""; render(); }
+  });
+  $("tNew").addEventListener("click", function () { openTripDlg(null); });
+
+  /* ---------- trip dialog ---------- */
+  function syncTripForm() {
+    var adv = $("trPayment").value === "advance";
+    ["trAdvWrap", "trAdvReqWrap", "trAdvRcvWrap"].forEach(function (id) { $(id).hidden = !adv; });
+    var cur = $("trStatus").value;
+    fillSelect($("trStatus"), TORDER.filter(function (s) { return adv || (s !== "adv_req" && s !== "adv_rcv"); })
+      .map(function (s) { return [s, TSTATUS[s]]; }));
+    if (!adv && (cur === "adv_req" || cur === "adv_rcv")) $("trStatus").value = "planned";
+  }
+  var DATE_FIELD = { advReq: "trAdvReq", advRcv: "trAdvRcv", submitted: "trSubmitted", approved: "trApproved", settled: "trSettled" };
+  function openTripDlg(t) {
+    editingTrip = t ? t.id : null; tripDelArmed = false;
+    fillSelect($("trType"), types);
+    $("trTitle").textContent = t ? "Edit trip " + t.id : "New trip";
+    $("trPurpose").value = t ? t.purpose : "";
+    $("trType").value = t ? t.type : "Audit";
+    $("trPayment").value = t ? t.payment : "advance";
+    $("trDest").value = t ? t.destination : "";
+    $("trTravellers").value = t ? t.travellers : "";
+    $("trStart").value = t ? t.start : ""; $("trEnd").value = t ? t.end : "";
+    $("trBudget").value = t && t.budget ? t.budget : "";
+    $("trAdvance").value = t && t.advance ? t.advance : "";
+    syncTripForm();
+    $("trStatus").value = t ? t.status : "planned";
+    Object.keys(DATE_FIELD).forEach(function (k) { $(DATE_FIELD[k]).value = t ? (t[k] || "") : ""; });
+    $("trApprovedBy").value = t ? t.approvedBy : "";
+    $("trNotes").value = t ? t.notes : "";
+    $("trStamp").textContent = t && t.createdAt ? "Created " + fmtStamp(t.createdAt) + (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) : "") : "";
+    $("trDelete").hidden = !t; $("trDelete").textContent = "Delete trip"; $("trDelete").className = "btn ghost";
+    openDlg($("tripDlg")); $("trPurpose").focus();
+  }
+  $("trPayment").addEventListener("change", syncTripForm);
+  $("trStatus").addEventListener("change", function () {
+    var k = STEP_DATE[$("trStatus").value];
+    if (k && !$(DATE_FIELD[k]).value) $(DATE_FIELD[k]).value = todayStr();
+  });
+  $("trCancel").addEventListener("click", function () { shutDlg($("tripDlg")); editingTrip = null; });
+  $("trDelete").addEventListener("click", function () {
+    var id = editingTrip; if (!id) return;
+    if (expenses.some(function (x) { return x.tripId === id; })) {
+      $("trStamp").textContent = "This trip still has expenses. Delete its expenses first, then delete the trip.";
+      return;
+    }
+    if (!tripDelArmed) { tripDelArmed = true; $("trDelete").textContent = "Confirm delete"; $("trDelete").className = "btn danger"; return; }
+    shutDlg($("tripDlg")); editingTrip = null;
+    trips = trips.filter(function (x) { return x.id !== id; });
+    updateTripIds(); renderTrips();
+    send({ action: "trip_delete", id: id }, true);
+  });
+  $("tripForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var purpose = $("trPurpose").value.trim(); if (!purpose) return;
+    var old = editingTrip ? trips.find(function (x) { return x.id === editingTrip; }) : null;
+    var start = $("trStart").value, end = $("trEnd").value;
+    if (start && end && end < start) { $("trStamp").textContent = "The end date is before the start date."; return; }
+    var adv = $("trPayment").value === "advance";
+    var now = Date.now();
+    var t = {
+      id: old ? old.id : nextTripId(start ? Number(start.slice(0, 4)) : new Date().getFullYear()),
+      purpose: purpose, type: $("trType").value, payment: $("trPayment").value,
+      destination: $("trDest").value.trim(), travellers: $("trTravellers").value.trim(),
+      start: start, end: end, budget: r2($("trBudget").value), advance: adv ? r2($("trAdvance").value) : 0,
+      status: $("trStatus").value, approvedBy: $("trApprovedBy").value.trim(), notes: $("trNotes").value.trim(),
+      createdAt: old ? old.createdAt : now, updatedAt: now
+    };
+    Object.keys(DATE_FIELD).forEach(function (k) { t[k] = $(DATE_FIELD[k]).value; });
+    if (!adv) { t.advReq = ""; t.advRcv = ""; }
+    shutDlg($("tripDlg")); editingTrip = null;
+    putTrip(t, !old);
+  });
+
+  /* ---------- expense dialog ---------- */
+  function rateHint() {
+    var a = Number($("exAmount").value) || 0;
+    $("exRate").textContent = $("exCur").value === "KHR"
+      ? "Converted at " + rate.toLocaleString() + " KHR = $1" + (a ? ": about " + usd(a / rate) : "") + "."
+      : "";
+  }
+  function openExpDlg(tripId, x) {
+    expTripId = tripId; editingExp = x ? x.id : null; expDelArmed = false;
+    fillSelect($("exCat"), cats);
+    var t = trips.find(function (k) { return k.id === tripId; });
+    $("exTitle").textContent = (x ? "Edit expense" : "Add expense") + " · " + tripId;
+    $("exDate").value = x ? x.date : (t && t.start && dayDiff(t.start) <= 0 ? (t.end && dayDiff(t.end) < 0 ? t.end : todayStr()) : todayStr());
+    $("exCat").value = x ? x.category : "Fuel";
+    $("exDesc").value = x ? x.description : "";
+    $("exAmount").value = x ? x.amount : "";
+    $("exCur").value = x ? x.currency : "USD";
+    $("exPaidBy").value = x ? x.paidBy : (t && t.travellers ? t.travellers.split(",")[0].trim() : "");
+    $("exReceipt").value = x ? x.receipt : "";
+    $("exErr").textContent = "";
+    $("exDelete").hidden = !x; $("exDelete").textContent = "Delete expense"; $("exDelete").className = "btn ghost";
+    rateHint();
+    openDlg($("expDlg")); $("exAmount").focus();
+  }
+  ["exAmount", "exCur"].forEach(function (id) { $(id).addEventListener("input", rateHint); });
+  $("exCancel").addEventListener("click", function () { shutDlg($("expDlg")); editingExp = null; });
+  $("exDelete").addEventListener("click", function () {
+    var id = editingExp; if (!id) return;
+    if (!expDelArmed) { expDelArmed = true; $("exDelete").textContent = "Confirm delete"; $("exDelete").className = "btn danger"; return; }
+    shutDlg($("expDlg")); editingExp = null;
+    expenses = expenses.filter(function (x) { return x.id !== id; });
+    renderTrips();
+    send({ action: "exp_delete", id: id }, true);
+  });
+  $("expForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var amount = r2($("exAmount").value);
+    if (!(amount > 0)) { $("exErr").textContent = "Enter an amount more than 0."; return; }
+    if (!$("exDate").value) { $("exErr").textContent = "Enter the date of the expense."; return; }
+    var receipt = $("exReceipt").value.trim();
+    if (receipt && !safeUrl(receipt)) { $("exErr").textContent = "The receipt link must start with https://"; return; }
+    var old = editingExp ? expenses.find(function (x) { return x.id === editingExp; }) : null;
+    var cur = $("exCur").value;
+    var x = {
+      id: old ? old.id : "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      tripId: expTripId, date: $("exDate").value, category: $("exCat").value,
+      description: $("exDesc").value.trim(), paidBy: $("exPaidBy").value.trim(),
+      amount: amount, currency: cur, usd: cur === "KHR" ? r2(amount / rate) : amount, receipt: receipt
+    };
+    if (old && old.amount === amount && old.currency === cur) x.usd = old.usd;
+    shutDlg($("expDlg")); editingExp = null;
+    var i = expenses.findIndex(function (k) { return k.id === x.id; });
+    if (i >= 0) expenses[i] = x; else expenses.push(x);
+    openExp[expTripId] = true;
+    renderTrips();
+    send({ action: "exp_save", expense: x }, true);
   });
 
   /* ---------- start ---------- */
@@ -585,12 +1239,14 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
 
   // Pick up teammates' changes: every 60 seconds while the page is in view, and when you come back to the tab.
-  setInterval(function () {
-    if (document.visibilityState === "visible" && pending === 0 && passcode && !$("dlg").open && loaded) loadTasks();
-  }, 60000);
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && pending === 0 && passcode && loaded) loadTasks();
-  });
+  function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "fkeyDlg", "keyDlg"].some(function (id) { return $(id).open; }); }
+  function autoRefresh() {
+    if (document.visibilityState !== "visible" || pending !== 0 || !passcode || !loaded || anyDialogOpen()) return;
+    if (view === "trips") { if (fkey && tripsLoaded) loadTrips(); }
+    else loadTasks();
+  }
+  setInterval(autoRefresh, 60000);
+  document.addEventListener("visibilitychange", autoRefresh);
 })();
 </script>
 </body>
