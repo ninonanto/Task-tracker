@@ -56,6 +56,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--ink);
@@ -265,6 +266,31 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
 @media (max-width: 640px) { .docadd { grid-template-columns: 1fr 1fr; } }
 .docadd input[type=file] { padding: 5px; }
 
+/* ---------- users & sign-in ---------- */
+.who { font-weight: 600; color: var(--ink); }
+.who .pill { margin-left: 4px; }
+.pill.role-admin { background: var(--navy); color: #fff; }
+.pill.role-staff { background: var(--accent-soft); color: var(--link); }
+.pill.role-viewer { background: var(--line); color: var(--muted); }
+.pill.lock { background: var(--ok-soft); color: var(--ok); }
+.pill.off { background: var(--crit-soft); color: var(--crit); }
+.user { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--navy-text); border-radius: 6px; padding: 10px 12px;
+  display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: start; }
+.user[data-role="admin"] { border-left-color: var(--navy); }
+.user[data-role="staff"] { border-left-color: var(--accent); }
+.user.inactive { opacity: .6; }
+.user .title { font-weight: 600; }
+.seelist { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; max-height: 190px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; background: var(--bg); }
+.seelist label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink); }
+.seelist input, .check input { width: auto; }
+label.check { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 13px; color: var(--ink); padding-bottom: 8px; }
+.pwrow { display: flex; gap: 8px; }
+.pwrow input { flex: 1; }
+.roles-help { font-size: 13px; color: var(--muted); margin: 0; }
+.roles-help b { color: var(--ink); }
+.ro-note { font-size: 12px; color: var(--muted); font-style: italic; }
+
 /* ---------- reports ---------- */
 .rbar { display: flex; flex-direction: column; gap: 12px; }
 .rbar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: space-between; }
@@ -302,7 +328,7 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
 @media print {
   @page { size: A4; margin: 12mm; }
   :root, :root[data-theme="dark"] {
-    --bg: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #bbb; --accent: #0b6e75; --accent-ink: #fff;
+    --bg: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #bbb; --accent: #e96500; --accent-ink: #fff;
     --crit: #b3362b; --warn: #8a5300;
   }
   body { background: #fff; font-size: 11px; }
@@ -339,13 +365,16 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" id="tabTasks" data-view="tasks" aria-selected="true"><span aria-hidden="true">✓</span> Tasks</button>
     <button type="button" role="tab" id="tabTrips" data-view="trips" aria-selected="false"><span aria-hidden="true">✈</span> Trips &amp; Payments</button>
+    <button type="button" role="tab" id="tabUsers" data-view="users" aria-selected="false" hidden><span aria-hidden="true">👤</span> Users</button>
   </nav>
   </div>
 
   <div class="sync">
+    <span class="who" id="who" hidden></span>
     <span id="syncState" class="dot">Connecting…</span>
     <button class="btn ghost small" id="refresh" type="button">Refresh</button>
-    <button class="btn ghost small" id="lock" type="button">Change passcode</button>
+    <button class="btn ghost small" id="pwBtn" type="button" hidden>Change password</button>
+    <button class="btn ghost small" id="signOut" type="button" hidden>Sign out</button>
   </div>
 
   <div class="notice" id="notice" hidden></div>
@@ -384,13 +413,7 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
 </div>
 
 <div class="view" id="viewTrips" hidden>
-  <section class="panel lockbox" id="tLocked">
-    <h2 style="font-family:var(--font-display);margin:0">Trips &amp; Payments is locked</h2>
-    <p id="tLockMsg">Trip costs, advances and claims need the finance passcode.</p>
-    <button class="btn" id="tUnlock" type="button">Enter finance passcode</button>
-  </section>
-
-  <div id="tBody" class="view" hidden>
+  <div id="tBody" class="view">
     <section class="tiles" aria-label="Trip summary, select one to filter">
       <button class="tile" data-t="open" aria-pressed="false"><b id="tnOpen">0</b><span>Open trips</span></button>
       <button class="tile" data-t="advance" aria-pressed="false"><b id="tnAdvance">0</b><span>Waiting for advance</span></button>
@@ -446,6 +469,21 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
     </section>
     <section class="report" id="printArea"></section>
   </div>
+</div>
+
+<div class="view" id="viewUsers" hidden>
+  <section class="panel">
+    <p class="roles-help"><b>Admin</b>: sees and changes everything, approves and settles trips, manages users.
+      <b>Staff</b>: sees own items and the people granted below; changes own tasks and trips until a trip is approved.
+      <b>Viewer</b>: sees own items and granted people's items; cannot change anything.
+      A task is someone's when they created it or are its Owner; a trip, when they created it or are a Traveller.</p>
+  </section>
+  <section class="tools">
+    <label class="f grow">Search<input id="uq" type="search" placeholder="Name or username"></label>
+    <button class="btn alt" id="uNew" type="button">+ New user</button>
+  </section>
+  <div class="count" id="uCount"></div>
+  <section class="list" id="uList" aria-live="polite"><div class="empty">Loading users…</div></section>
 </div>
 </div>
 
@@ -566,21 +604,58 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
   </form>
 </dialog>
 
-<dialog id="fkeyDlg">
-  <form id="fkeyForm" method="dialog" autocomplete="off">
-    <h2>Enter finance passcode</h2>
-    <label class="f">Finance passcode<input id="fkeyInput" type="password" required></label>
-    <p class="err-text" id="fkeyErr"></p>
-    <div class="actions"><button class="btn ghost" id="fkeyCancel" type="button">Cancel</button><div><button class="btn" type="submit">Open Trips</button></div></div>
+<dialog id="loginDlg">
+  <form id="loginForm" method="dialog">
+    <h2>Sign in</h2>
+    <div class="form">
+      <label class="f full">Username<input id="liUser" autocomplete="username" required maxlength="30" autocapitalize="none" spellcheck="false"></label>
+      <label class="f full">Password<input id="liPass" type="password" autocomplete="current-password" required></label>
+    </div>
+    <p class="err-text" id="liErr"></p>
+    <p class="hint">Forgot your password? Ask an Admin to reset it.</p>
+    <div class="actions"><span></span><div><button class="btn" id="liBtn" type="submit">Sign in</button></div></div>
   </form>
 </dialog>
 
-<dialog id="keyDlg">
-  <form id="keyForm" method="dialog" autocomplete="off">
-    <h2>Enter team passcode</h2>
-    <label class="f">Passcode<input id="keyInput" type="password" required></label>
-    <p class="err-text" id="keyErr"></p>
-    <div class="actions"><span></span><div><button class="btn" type="submit">Open tracker</button></div></div>
+<dialog id="pwDlg">
+  <form id="pwForm" method="dialog">
+    <h2 id="pwTitle">Change password</h2>
+    <p class="hint" id="pwIntro"></p>
+    <div class="form">
+      <label class="f full" id="pwOldWrap">Current password<input id="pwOld" type="password" autocomplete="current-password"></label>
+      <label class="f full">New password (at least 8 characters)<input id="pwNew" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label class="f full">Repeat new password<input id="pwNew2" type="password" autocomplete="new-password" required minlength="8"></label>
+    </div>
+    <p class="err-text" id="pwErr"></p>
+    <div class="actions"><button class="btn ghost" id="pwCancel" type="button">Cancel</button><div><button class="btn" type="submit">Save password</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="userDlg">
+  <form id="userForm" method="dialog" autocomplete="off">
+    <h2 id="usTitle">New user</h2>
+    <div class="form">
+      <label class="f">Username<input id="usUser" required maxlength="30" autocapitalize="none" spellcheck="false" placeholder="e.g. sok.somoun"></label>
+      <label class="f">Name (as used for Owner and Travellers)<input id="usName" required maxlength="60" placeholder="e.g. Sok Somoun"></label>
+      <label class="f">Role
+        <select id="usRole"><option value="staff">Staff</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
+      </label>
+      <label class="check" style="align-self:end"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
+      <h3 id="usSeeHead">Can also see items of</h3>
+      <div class="full" id="usSeeWrap"><div class="seelist" id="usSee"></div><p class="hint">View only. Admins see everything.</p></div>
+      <h3 id="usPwHead">Temporary password</h3>
+      <div class="full">
+        <div class="pwrow"><input id="usPw" maxlength="60" placeholder="At least 8 characters"><button class="btn ghost small" id="usGen" type="button">Generate</button>
+          <button class="btn ghost small" id="usReset" type="button" hidden>Reset password</button></div>
+        <p class="hint" id="usPwHint">Give this to the person. They must choose their own password when they first sign in.</p>
+      </div>
+    </div>
+    <p class="err-text" id="usErr"></p>
+    <div class="stamp" id="usStamp"></div>
+    <div class="actions"><span></span><div>
+      <button class="btn ghost" id="usCancel" type="button">Cancel</button>
+      <button class="btn" type="submit">Save user</button>
+    </div></div>
   </form>
 </dialog>
 
@@ -638,14 +713,21 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
 
   /* ---------- storage: Google Sheet via Apps Script ---------- */
-  var KEY_STORE = "task-tracker-passcode";
-  var passcode = "";
-  try { passcode = localStorage.getItem(KEY_STORE) || ""; } catch (e) {}
-  var FKEY_STORE = "task-tracker-finance-passcode";
-  var fkey = "";
-  try { fkey = localStorage.getItem(FKEY_STORE) || ""; } catch (e) {}
+  var TOKEN_STORE = "task-tracker-session";     // per browser tab; closing the browser signs out
+  var token = "";
+  try { token = sessionStorage.getItem(TOKEN_STORE) || ""; } catch (e) {}
+  var me = null;                   // { username, name, role, mustChange }
+  var people = [];                 // active users: { username, name, role }
+  var taskTripIds = [];            // trips this person can link tasks to
+  var lastLoginPw = "";            // memory only: lets a temporary password be replaced without retyping it
   var pending = 0;                 // writes still on their way to the Sheet
   var writeQueue = Promise.resolve();
+  var noticeUntil = 0;
+  var ROLE_LBL = { admin: "Admin", staff: "Staff", viewer: "Viewer" };
+
+  function isAdmin() { return !!me && me.role === "admin"; }
+  function canWrite() { return !!me && (me.role === "admin" || me.role === "staff"); }
+  function clearNotice() { if (Date.now() > noticeUntil) notice(""); }
 
   function setSync(state, text) {
     var el = $("syncState");
@@ -655,8 +737,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function timeNow() { return new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
 
   function api(payload) {
-    payload.key = passcode;
-    if (fkey) payload.fkey = fkey;
+    payload.token = token;
     return fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },   // plain text avoids a CORS pre-check
@@ -671,19 +752,43 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     });
   }
 
+  function setMe(m) {
+    if (!m) return;
+    me = m;
+    $("who").innerHTML = esc(me.name) + ' <span class="pill role-' + esc(me.role) + '">' + esc(ROLE_LBL[me.role] || me.role) + "</span>";
+    $("who").hidden = false; $("pwBtn").hidden = false; $("signOut").hidden = false;
+    $("tabUsers").hidden = !isAdmin();
+    readOnly = !canWrite();
+    $("addForm").hidden = readOnly;
+    $("tNew").hidden = readOnly;
+    if (!$("aOwner").value) $("aOwner").value = me.name;
+    if (view === "users" && !isAdmin()) showView("tasks");
+    if (me.mustChange) askNewPassword(true);
+  }
+  function setPeople(list) {
+    if (!Array.isArray(list)) return;
+    people = list;
+    updatePeopleLists();
+  }
+
+  function signedOut(msg) {
+    token = ""; me = null; lastLoginPw = "";
+    try { sessionStorage.removeItem(TOKEN_STORE); } catch (x) {}
+    tasks = []; trips = []; expenses = []; docs = []; users = [];
+    loaded = false; tripsLoaded = false; usersLoaded = false;
+    $("who").hidden = true; $("pwBtn").hidden = true; $("signOut").hidden = true; $("tabUsers").hidden = true;
+    ["dlg", "tripDlg", "expDlg", "docDlg", "userDlg", "pwDlg"].forEach(function (id) { if ($(id).open) shutDlg($(id)); });
+    showView("tasks"); render();
+    setSync("err", "Signed out");
+    askLogin(msg || "");
+  }
+
   function handleError(e, what) {
-    if (e && e.code === "wrong_passcode") {
-      passcode = "";
-      try { localStorage.removeItem(KEY_STORE); } catch (x) {}
-      setSync("err", "Passcode needed");
-      askPasscode(loaded ? "The passcode was not accepted. Enter it again." : "");
-      return;
-    }
-    if (e && (e.code === "wrong_finance_passcode" || e.code === "finance_not_set")) {
-      lockTrips(e.code === "finance_not_set"
-        ? "The finance passcode has not been set yet. In Apps Script, change FINANCE_PASSCODE and deploy a new version."
-        : "The finance passcode was not accepted. Enter it again.");
-      setSync("err", "Finance passcode needed");
+    if (e && e.code === "auth") { signedOut(e.detail || "Please sign in again."); return; }
+    if (e && e.code === "must_change") { setSync("err", "New password needed"); askNewPassword(true); return; }
+    if (e && /^(forbidden|invalid|locked_trip|bad_password)$/.test(e.code)) {
+      setSync("err", what + " not done at " + timeNow());
+      notice(e.detail || "That change is not allowed."); noticeUntil = Date.now() + 15000;
       return;
     }
     setSync("err", what + " failed at " + timeNow());
@@ -692,36 +797,41 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     else notice("Could not reach the Google Sheet. Check your internet connection, then select Refresh.");
   }
 
-  function applyServer(list) {
+  function applyServer(j) {
+    if (j.me) setMe(j.me);
+    setPeople(j.people);
+    if (Array.isArray(j.tripIds)) taskTripIds = j.tripIds;
     if (pending > 0) return;       // a newer change is still saving; wait for it
-    tasks = Array.isArray(list) ? list : [];
+    tasks = Array.isArray(j.tasks) ? j.tasks : [];
     loaded = true;
+    updateTripIds();
     render();
   }
 
   function loadTasks() {
-    if (!passcode && needsPasscode) { askPasscode(""); return; }
+    if (!token) { askLogin(""); return; }
     setSync("busy", "Loading…");
     return api({ action: "list" }).then(function (j) {
-      applyServer(j.tasks); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
+      applyServer(j); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow());
     }).catch(function (e) { if (!loaded) { loaded = true; render(); } handleError(e, "Loading"); });
   }
 
-  function send(payload, isTrip) {
+  // kind: false = tasks, true = trips, "users" = users
+  function send(payload, kind) {
     pending++;
     setSync("busy", "Saving…");
     writeQueue = writeQueue.then(function () {
       return api(payload).then(function (j) {
         pending--;
         if (pending === 0) {
-          if (isTrip) applyTrips(j); else applyServer(j.tasks);
-          notice(""); setSync("ok", "Saved to Google Sheet at " + timeNow());
+          if (kind === "users") applyUsers(j); else if (kind) applyTrips(j); else applyServer(j);
+          clearNotice(); setSync("ok", "Saved to Google Sheet at " + timeNow());
         }
       }).catch(function (e) {
         pending--;
         handleError(e, "Saving");
-        var authErr = e && /passcode|finance_not_set/.test(e.code || "");
-        if (pending === 0 && !authErr) { if (isTrip) loadTrips(); else loadTasks(); }   // show what the Sheet really holds
+        var authErr = e && /^(auth|must_change)$/.test(e.code || "");
+        if (pending === 0 && !authErr) { if (kind === "users") loadUsers(); else if (kind) loadTrips(); else loadTasks(); }   // show what the Sheet really holds
       });
     });
     return writeQueue;
@@ -739,40 +849,80 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     return send({ action: "delete", id: id });
   }
 
-  /* ---------- passcode ---------- */
-  var needsPasscode = true;        // set to false only if PASSCODE in Code.gs is ""
-  function askPasscode(msg) {
-    $("keyErr").textContent = msg || "";
-    $("keyInput").value = "";
-    var d = $("keyDlg");
-    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
-    $("keyInput").focus();
+  /* ---------- sign in / password ---------- */
+  function askLogin(msg) {
+    $("liErr").textContent = msg || "";
+    $("liPass").value = ""; $("liBtn").disabled = false;
+    var d = $("loginDlg");
+    if (!d.open) openDlg(d);
+    ($("liUser").value ? $("liPass") : $("liUser")).focus();
   }
-  $("keyForm").addEventListener("submit", function (e) {
+  $("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var v = $("keyInput").value.trim(); if (!v) return;
-    passcode = v;
-    $("keyErr").textContent = "Checking…";
-    api({ action: "list" }).then(function (j) {
-      try { localStorage.setItem(KEY_STORE, passcode); } catch (x) {}
-      var d = $("keyDlg"); if (d.close) d.close(); else d.removeAttribute("open");
-      applyServer(j.tasks); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
+    var u = $("liUser").value.trim().toLowerCase(), pw = $("liPass").value;
+    if (!u || !pw) return;
+    $("liErr").textContent = "Checking…"; $("liBtn").disabled = true;
+    api({ action: "login", username: u, password: pw }).then(function (j) {
+      token = j.token;
+      try { sessionStorage.setItem(TOKEN_STORE, token); } catch (x) {}
+      lastLoginPw = pw;
+      shutDlg($("loginDlg")); $("liErr").textContent = ""; $("liBtn").disabled = false;
+      setMe(j.me);
+      if (!j.me.mustChange) { lastLoginPw = ""; loadTasks(); }
     }).catch(function (err) {
-      if (err && err.code === "wrong_passcode") { $("keyErr").textContent = "That passcode is not correct. Try again."; passcode = ""; }
-      else if (err && err.code === "server_error") { $("keyErr").textContent = "The script ran but reported a problem: " + (err.detail || "unknown error"); }
-      else if (err && err.code === "http") { $("keyErr").textContent = "Google answered with error " + err.detail + ". Check the web app URL in this file."; }
-      else { $("keyErr").textContent = "Google blocked the request. In Apps Script, set the deployment's \"Who has access\" to \"Anyone\" and deploy a new version."; }
+      $("liBtn").disabled = false;
+      if (err && /^(bad_login|locked)$/.test(err.code)) $("liErr").textContent = err.detail;
+      else if (err && err.code === "server_error") $("liErr").textContent = "The script ran but reported a problem: " + (err.detail || "unknown error");
+      else if (err && err.code === "http") $("liErr").textContent = "Google answered with error " + err.detail + ". Check the web app URL in this file.";
+      else if (err && err.code === "unknown_action") $("liErr").textContent = "The Apps Script is still the old version. Paste the new Code.gs and deploy a new version.";
+      else $("liErr").textContent = "Could not reach the Google Sheet. Check your connection, and that the web app is deployed for \"Anyone\".";
     });
   });
-  $("keyDlg").addEventListener("cancel", function (e) { e.preventDefault(); });   // passcode is required
-  $("lock").addEventListener("click", function () {
-    if (view === "trips") { lockTrips("Trips locked. Enter the finance passcode to open them again."); return; }
-    passcode = ""; try { localStorage.removeItem(KEY_STORE); } catch (x) {}
-    askPasscode("");
+  $("loginDlg").addEventListener("cancel", function (e) { e.preventDefault(); });   // signing in is required
+
+  var pwForced = false;
+  function askNewPassword(forced) {
+    pwForced = !!forced;
+    $("pwTitle").textContent = forced ? "Choose your own password" : "Change password";
+    $("pwIntro").textContent = forced ? "You signed in with a temporary password. Choose your own to continue." : "";
+    $("pwOldWrap").hidden = forced && !!lastLoginPw;
+    $("pwOld").value = ""; $("pwNew").value = ""; $("pwNew2").value = ""; $("pwErr").textContent = "";
+    $("pwCancel").textContent = forced ? "Sign out" : "Cancel";
+    var d = $("pwDlg");
+    if (!d.open) openDlg(d);
+    ($("pwOldWrap").hidden ? $("pwNew") : $("pwOld")).focus();
+  }
+  $("pwBtn").addEventListener("click", function () { askNewPassword(false); });
+  $("pwCancel").addEventListener("click", function () { if (pwForced) doSignOut(); else shutDlg($("pwDlg")); });
+  $("pwDlg").addEventListener("cancel", function (e) { if (pwForced) e.preventDefault(); });
+  $("pwForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var old = $("pwOldWrap").hidden ? lastLoginPw : $("pwOld").value, nw = $("pwNew").value;
+    if (!old) { $("pwErr").textContent = "Enter your current password."; return; }
+    if (nw.length < 8) { $("pwErr").textContent = "The new password must be at least 8 characters."; return; }
+    if (nw !== $("pwNew2").value) { $("pwErr").textContent = "The two new passwords are different."; return; }
+    $("pwErr").textContent = "Saving…";
+    api({ action: "change_password", oldPassword: old, newPassword: nw }).then(function (j) {
+      lastLoginPw = ""; pwForced = false;
+      shutDlg($("pwDlg"));
+      setMe(j.me);
+      setSync("ok", "Password changed at " + timeNow());
+      if (!loaded) loadTasks();
+    }).catch(function (err) {
+      if (err && err.code === "auth") { shutDlg($("pwDlg")); handleError(err, "Saving"); return; }
+      if (err && err.code === "bad_login" && $("pwOldWrap").hidden) { $("pwOldWrap").hidden = false; }
+      $("pwErr").textContent = err && err.detail ? err.detail : "Could not change the password. Check your connection and try again.";
+    });
   });
+
+  function doSignOut() {
+    if (token) api({ action: "logout" }).catch(function () {});
+    signedOut("");
+  }
+  $("signOut").addEventListener("click", doSignOut);
   $("refresh").addEventListener("click", function () {
-    if (pending !== 0) return;
-    if (view === "trips" && fkey) loadTrips(); else loadTasks();
+    if (pending !== 0 || !token) return;
+    if (view === "trips") loadTrips(); else if (view === "users") loadUsers(); else loadTasks();
   });
 
   function setStatus(t, s) {
@@ -825,12 +975,12 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
 
   function row(t) {
-    var dis = readOnly ? " disabled" : "";
+    var dis = (readOnly || !t.canEdit) ? " disabled" : "";
     var opts = Object.keys(STATUS).map(function (k) {
       return '<option value="' + k + '"' + (t.status === k ? " selected" : "") + ">" + STATUS[k] + "</option>";
     }).join("");
     var tail = t.status === "done" && t.completedAt ? "<span>Completed " + esc(fmtStamp(t.completedAt)) + "</span>"
-      : (t.updatedAt ? "<span>Updated " + esc(fmtStamp(t.updatedAt)) + "</span>" : "");
+      : (t.updatedAt ? "<span>Updated " + esc(fmtStamp(t.updatedAt)) + (t.updatedByName ? " by " + esc(t.updatedByName) : "") + "</span>" : "");
     return '<article class="task' + (isOverdue(t) ? " overdue" : "") + '" data-s="' + esc(t.status) + '" data-id="' + esc(t.id) + '">' +
       '<input type="checkbox" data-act="check" aria-label="Mark done: ' + esc(t.title) + '"' + (t.status === "done" ? " checked" : "") + dis + ">" +
       "<div>" +
@@ -842,7 +992,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       "</div>" +
       '<div class="ctl">' +
         '<select data-act="status" aria-label="Status of ' + esc(t.title) + '"' + dis + ">" + opts + "</select>" +
-        '<button class="btn ghost small" data-act="edit" type="button"' + dis + ">Edit</button>" +
+        (dis ? '<span class="ro-note">View only</span>' : '<button class="btn ghost small" data-act="edit" type="button">Edit</button>') +
       "</div></article>";
   }
 
@@ -866,7 +1016,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var sel = $("fOwner"), cur = sel.value;
     sel.innerHTML = '<option value="">Everyone</option>' + owners.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + "</option>"; }).join("");
     sel.value = owners.indexOf(cur) >= 0 ? cur : "";
-    $("owners").innerHTML = owners.map(function (o) { return '<option value="' + esc(o) + '">'; }).join("");
+    updatePeopleLists();
 
     ["aTitle", "aOwner", "aPriority", "aDue", "aBtn"].forEach(function (id) { $(id).disabled = readOnly; });
 
@@ -888,7 +1038,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var now = Date.now();
     putTask({
       id: newId(), title: title, owner: $("aOwner").value.trim(), priority: $("aPriority").value,
-      status: "todo", due: $("aDue").value, notes: "", createdAt: now, updatedAt: now, completedAt: null
+      status: "todo", due: $("aDue").value, notes: "", createdAt: now, updatedAt: now, completedAt: null,
+      canEdit: true, createdBy: me.username, createdByName: me.name, updatedByName: me.name
     });
     $("aTitle").value = ""; $("aDue").value = ""; $("aTitle").focus();
   });
@@ -904,20 +1055,22 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     return tasks.find(function (t) { return t.id === a.dataset.id; }) || null;
   }
   $("list").addEventListener("change", function (e) {
-    var t = find(e.target); if (!t || readOnly) return;
+    var t = find(e.target); if (!t || readOnly || !t.canEdit) return;
     if (e.target.dataset.act === "check") setStatus(t, e.target.checked ? "done" : "todo");
     if (e.target.dataset.act === "status") setStatus(t, e.target.value);
   });
   $("list").addEventListener("click", function (e) {
     if (e.target.dataset.act === "trip") { openTripFromTask(e.target.dataset.trip); return; }
     if (e.target.dataset.act !== "edit") return;
-    var t = find(e.target); if (!t) return;
+    var t = find(e.target); if (!t || !t.canEdit) return;
     editingId = t.id; deleteArmed = false;
     $("eTitle").value = t.title || ""; $("eOwner").value = t.owner || ""; $("eDue").value = t.due || "";
     $("ePriority").value = t.priority || "medium"; $("eStatus").value = t.status || "todo"; $("eNotes").value = t.notes || "";
     $("eTrip").value = t.tripId || "";
     $("eDelete").textContent = "Delete task"; $("eDelete").className = "btn ghost";
-    $("eStamp").textContent = "Created " + fmtStamp(t.createdAt) + (t.completedAt ? " · Completed " + fmtStamp(t.completedAt) : "");
+    $("eStamp").textContent = "Created " + fmtStamp(t.createdAt) + (t.createdByName ? " by " + t.createdByName : "") +
+      (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) + (t.updatedByName ? " by " + t.updatedByName : "") : "") +
+      (t.completedAt ? " · Completed " + fmtStamp(t.completedAt) : "");
     var d = $("dlg");
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   });
@@ -935,9 +1088,14 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var title = $("eTitle").value.trim();
     if (!t || !title) { closeDlg(); return; }
     var s = $("eStatus").value;
+    var tid = $("eTrip").value.trim().toUpperCase();
+    if (tid && !knownTripIds().some(function (x) { return x.id === tid; })) {
+      $("eStamp").textContent = "Trip " + tid + " does not exist. Check the Trip ID, or leave it empty.";
+      $("eTrip").focus(); return;
+    }
     var n = Object.assign({}, t, {
       title: title, owner: $("eOwner").value.trim(), due: $("eDue").value, priority: $("ePriority").value,
-      status: s, notes: $("eNotes").value.trim(), tripId: $("eTrip").value.trim().toUpperCase(), updatedAt: Date.now()
+      status: s, notes: $("eNotes").value.trim(), tripId: tid, updatedAt: Date.now(), updatedByName: me.name
     });
     if (s === "done" && t.status !== "done") n.completedAt = Date.now();
     if (s !== "done") n.completedAt = null;
@@ -1017,15 +1175,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     }
   }
 
-  /* ---------- loading / locking ---------- */
-  function lockTrips(msg) {
-    fkey = ""; tripsLoaded = false; trips = []; expenses = []; docs = [];
-    try { localStorage.removeItem(FKEY_STORE); } catch (x) {}
-    $("tLockMsg").textContent = msg || "Trip costs, advances and claims need the finance passcode.";
-    $("tLocked").hidden = false; $("tBody").hidden = true; $("rBody").hidden = true;
-    updateTripIds();
-  }
+  /* ---------- loading ---------- */
   function applyTrips(j) {
+    if (j.me) setMe(j.me);
+    setPeople(j.people);
     if (pending > 0) return;
     trips = Array.isArray(j.trips) ? j.trips : [];
     expenses = Array.isArray(j.expenses) ? j.expenses : [];
@@ -1038,68 +1191,56 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (j.maxUploadMb) maxUploadMb = Number(j.maxUploadMb) || maxUploadMb;
     if (j.docsFolderUrl) docsFolderUrl = j.docsFolderUrl;
     tripsLoaded = true;
-    $("tLocked").hidden = true;
     var inReports = !$("rBody").hidden;
     $("tBody").hidden = inReports;
     updateTripIds();
     if (inReports) renderReport(); else renderTrips();
   }
   function loadTrips() {
-    if (!fkey) { lockTrips(""); return; }
+    if (!token) { askLogin(""); return; }
     setSync("busy", "Loading trips…");
     return api({ action: "trips_list" }).then(function (j) {
-      applyTrips(j); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
+      applyTrips(j); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow());
     }).catch(function (e) { handleError(e, "Loading trips"); });
   }
+  function knownTripIds() {
+    return tripsLoaded ? trips.map(function (t) { return { id: t.id, purpose: t.purpose }; }) : taskTripIds;
+  }
   function updateTripIds() {
-    $("tripIds").innerHTML = trips.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.purpose) + "</option>"; }).join("");
-    var names = {};
+    $("tripIds").innerHTML = knownTripIds().map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.purpose) + "</option>"; }).join("");
+    updatePeopleLists();
+  }
+  function updatePeopleLists() {
+    var names = {}, owners = {};
+    people.forEach(function (p) { names[p.name] = 1; owners[p.name] = 1; });
     trips.forEach(function (t) { (t.travellers || "").split(",").forEach(function (n) { n = n.trim(); if (n) names[n] = 1; }); });
     expenses.forEach(function (x) { if (x.paidBy) names[x.paidBy] = 1; });
-    tasks.forEach(function (t) { if (t.owner) names[t.owner] = 1; });
-    $("people").innerHTML = Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join("");
+    tasks.forEach(function (t) { if (t.owner) { names[t.owner] = 1; owners[t.owner] = 1; } });
+    var opt = function (n) { return '<option value="' + esc(n) + '">'; };
+    $("people").innerHTML = Object.keys(names).sort().map(opt).join("");
+    $("owners").innerHTML = Object.keys(owners).sort().map(opt).join("");
   }
-
-  $("tUnlock").addEventListener("click", function () {
-    $("fkeyErr").textContent = ""; $("fkeyInput").value = ""; openDlg($("fkeyDlg")); $("fkeyInput").focus();
-  });
-  $("fkeyCancel").addEventListener("click", function () { shutDlg($("fkeyDlg")); });
-  $("fkeyForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var v = $("fkeyInput").value.trim(); if (!v) return;
-    fkey = v;
-    $("fkeyErr").textContent = "Checking…";
-    api({ action: "trips_list" }).then(function (j) {
-      try { localStorage.setItem(FKEY_STORE, fkey); } catch (x) {}
-      shutDlg($("fkeyDlg"));
-      applyTrips(j); notice(""); setSync("ok", "Synced with Google Sheet at " + timeNow());
-    }).catch(function (err) {
-      fkey = "";
-      if (err && err.code === "wrong_finance_passcode") $("fkeyErr").textContent = "That finance passcode is not correct. Try again.";
-      else if (err && err.code === "finance_not_set") $("fkeyErr").textContent = "The finance passcode has not been set in Apps Script yet. Change FINANCE_PASSCODE there and deploy a new version.";
-      else if (err && err.code === "wrong_passcode") { shutDlg($("fkeyDlg")); handleError(err, "Loading"); }
-      else if (err && err.code === "server_error") $("fkeyErr").textContent = "The script reported a problem: " + (err.detail || "unknown error");
-      else $("fkeyErr").textContent = "Could not reach the Google Sheet. Check your connection and that the new script version is deployed.";
-    });
-  });
 
   /* ---------- view switching ---------- */
   function showView(v) {
+    if (v === "users" && !isAdmin()) v = "tasks";
     view = v;
     $("tabTasks").setAttribute("aria-selected", v === "tasks" ? "true" : "false");
     $("tabTrips").setAttribute("aria-selected", v === "trips" ? "true" : "false");
+    $("tabUsers").setAttribute("aria-selected", v === "users" ? "true" : "false");
     $("viewTasks").hidden = v !== "tasks";
     $("viewTrips").hidden = v !== "trips";
+    $("viewUsers").hidden = v !== "users";
     $("progress").style.visibility = v === "tasks" ? "visible" : "hidden";
-    $("lock").textContent = v === "trips" ? "Lock trips" : "Change passcode";
-    if (v === "trips") {
-      if (!fkey) lockTrips("");
-      else if (!tripsLoaded) { $("tLocked").hidden = true; $("tBody").hidden = false; $("tList").innerHTML = '<div class="empty">Loading trips…</div>'; loadTrips(); }
+    if (v === "trips" && token) {
+      if (!tripsLoaded) { $("tBody").hidden = false; $("rBody").hidden = true; $("tList").innerHTML = '<div class="empty">Loading trips…</div>'; loadTrips(); }
       else renderTrips();
     }
+    if (v === "users" && token) { if (!usersLoaded) loadUsers(); else renderUsers(); }
   }
   $("tabTasks").addEventListener("click", function () { showView("tasks"); });
   $("tabTrips").addEventListener("click", function () { showView("trips"); });
+  $("tabUsers").addEventListener("click", function () { showView("users"); });
 
   function openTripFromTask(id) {
     showView("trips");
@@ -1151,7 +1292,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function tripCard(t) {
     var c = calc(t), late = isLate(t), since = daysSinceEnd(t);
-    var opts = TORDER.filter(function (s) { return t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv"); })
+    var opts = TORDER.filter(function (s) { return (t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv")) && (isAdmin() || rank(s) < rank("approved") || s === t.status); })
       .map(function (s) { return '<option value="' + s + '"' + (t.status === s ? " selected" : "") + ">" + TSTATUS[s] + "</option>"; }).join("");
     var dates = t.start ? fmtDate(t.start) + (t.end && t.end !== t.start ? " – " + fmtDate(t.end) : "") : "No dates";
     var balCell;
@@ -1178,13 +1319,14 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return "<tr><td>" + esc(x.date ? fmtDate(x.date) : "") + "</td><td>" + esc(x.category) + "</td><td>" + esc(x.description) +
         "</td><td>" + esc(x.paidBy) + '</td><td class="n">' + esc(amt(x)) + '</td><td class="n">' + esc(usd(x.usd)) + "</td><td>" +
         (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">View</a>' : '<span class="hint">None</span>') +
-        '</td><td><button class="btn ghost small" type="button" data-act="xedit" data-x="' + esc(x.id) + '">Edit</button></td></tr>';
+        "</td><td>" + (t.canEdit ? '<button class="btn ghost small" type="button" data-act="xedit" data-x="' + esc(x.id) + '">Edit</button>' : "") + "</td></tr>";
     }).join("");
     return '<article class="trip' + (late ? " late" : "") + '" data-s="' + esc(t.status) + '" data-id="' + esc(t.id) + '">' +
       '<div class="trip-top"><div>' +
         '<div class="tid">' + esc(t.id) + " · " + esc(t.type) + "</div>" +
         '<div class="title">' + esc(t.purpose) + "</div>" +
         '<div class="meta"><span class="pill st-' + esc(t.status) + '">' + esc(TSTATUS[t.status] || t.status) + "</span>" +
+          (t.status === "settled" ? '<span class="pill lock" title="Settled trips are locked. An Admin can reopen it.">🔒 Locked</span>' : "") +
           (late ? '<span class="pill late">Claim overdue ' + since + " days</span>" : (since !== null ? '<span class="pill soon">Trip ended ' + since + (since === 1 ? " day" : " days") + " ago</span>" : "")) +
           "<span>" + esc(dates) + "</span>" +
           (t.destination ? "<span>" + esc(t.destination) + "</span>" : "") +
@@ -1192,8 +1334,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
           "<span>" + esc(PAYLBL[t.payment] || "") + "</span></div>" +
         (t.status !== "settled" ? '<div class="next meta">Next: <strong>' + esc(nextStep(t)) + "</strong></div>" : "") +
       "</div>" +
-      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '">' + opts + "</select>" +
-        '<button class="btn ghost small" type="button" data-act="tedit">Edit</button></div></div>' +
+      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '"' + (t.canEdit ? "" : " disabled") + ">" + opts + "</select>" +
+        (t.canEdit ? '<button class="btn ghost small" type="button" data-act="tedit">Edit</button>'
+          : t.canReopen ? '<button class="btn ghost small" type="button" data-act="treopen" title="Sets the trip back to Approved so it can be changed">Reopen</button>'
+          : '<span class="ro-note">View only</span>') + "</div></div>" +
       '<div class="nums">' +
         "<div>Budget<b>" + (t.budget ? usd(t.budget) : "–") + "</b></div>" +
         "<div>" + (t.payment === "advance" ? "Advance<b>" + usd(c.adv) : "Advance<b>None") + "</b></div>" +
@@ -1203,7 +1347,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       '<div class="exp bar2">' +
         '<div class="ctl" style="justify-content:flex-start">' +
           '<button class="btn ghost small" type="button" data-act="texp" aria-expanded="' + open + '">' + (open ? "Hide" : "Show") + " expenses (" + c.ex.length + ")</button>" +
-          '<button class="btn small" type="button" data-act="xadd">Add expense</button>' +
+          (t.canEdit ? '<button class="btn small" type="button" data-act="xadd">Add expense</button>' : "") +
           '<button class="btn ghost small" type="button" data-act="tdocs" aria-expanded="' + dOpen + '">Documents (' + dl.length + ")</button>" +
           (linked ? '<button class="btn ghost small" type="button" data-act="ttasks">' + linked + (linked === 1 ? " linked task" : " linked tasks") + "</button>" : "") +
         "</div>" +
@@ -1221,10 +1365,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(d.name || d.type) + "</a>" : esc(d.name)) +
             (d.note ? '<span class="hint" style="margin-left:0">' + esc(d.note) + "</span>" : "") +
             '<span class="hint">' + esc(d.addedAt ? fmtStamp(d.addedAt) : "Saving…") + "</span>" +
-            (d.id.indexOf("tmp") === 0 ? "" : '<button class="btn ghost small" type="button" data-act="ddel" data-d="' + esc(d.id) + '" title="Removes it from this trip. The file stays in Google Drive.">Remove</button>') +
+            (d.id.indexOf("tmp") === 0 || !t.canEdit ? "" : '<button class="btn ghost small" type="button" data-act="ddel" data-d="' + esc(d.id) + '" title="Removes it from this trip. The file stays in Google Drive.">Remove</button>') +
             "</div>";
         }).join("") + "</div>" : '<div class="rep-none">No documents yet. Add the mission form, advance or payment forms, and the settlement form.</div>') +
-        '<div class="ctl" style="justify-content:flex-start"><button class="btn small" type="button" data-act="dadd">Add document</button>' +
+        '<div class="ctl" style="justify-content:flex-start">' + (t.canEdit ? '<button class="btn small" type="button" data-act="dadd">Add document</button>' : "") +
           (docsFolderUrl ? '<a class="hint" href="' + esc(docsFolderUrl) + '" target="_blank" rel="noopener">Open forms folder in Drive</a>' : "") + "</div>" +
       "</div></article>";
   }
@@ -1302,11 +1446,13 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   $("tList").addEventListener("change", function (e) {
     var t = findTrip(e.target); if (!t) return;
-    if (e.target.dataset.act === "tstatus") setTripStatus(t, e.target.value);
+    if (e.target.dataset.act === "tstatus" && t.canEdit) setTripStatus(t, e.target.value);
   });
   $("tList").addEventListener("click", function (e) {
     var act = e.target.dataset && e.target.dataset.act; if (!act) return;
     var t = findTrip(e.target); if (!t) return;
+    if (/^(tedit|xadd|xedit|dadd|ddel)$/.test(act) && !t.canEdit) return;
+    if (act === "treopen") { reopenTrip(t, e.target); return; }
     if (act === "tedit") openTripDlg(t);
     else if (act === "texp") { openExp[t.id] = !openExp[t.id]; renderTrips(); }
     else if (act === "xadd") openExpDlg(t.id, null);
@@ -1316,14 +1462,22 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     else if (act === "xedit") openExpDlg(t.id, expenses.find(function (x) { return x.id === e.target.dataset.x; }) || null);
     else if (act === "ttasks") { showView("tasks"); $("q").value = t.id; filter = ""; render(); }
   });
-  $("tNew").addEventListener("click", function () { openTripDlg(null); });
+  $("tNew").addEventListener("click", function () { if (canWrite()) openTripDlg(null); });
+  function reopenTrip(t, btn) {
+    if (!t.canReopen) return;
+    if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Confirm reopen"; btn.className = "btn danger small"; return; }
+    var n = Object.assign({}, t, { status: "approved", settled: "", canEdit: true, canReopen: false, updatedAt: Date.now() });
+    trips[trips.findIndex(function (x) { return x.id === t.id; })] = n;
+    renderTrips();
+    send({ action: "trip_reopen", id: t.id }, true);
+  }
 
   /* ---------- trip dialog ---------- */
   function syncTripForm() {
     var adv = $("trPayment").value === "advance";
     ["trAdvWrap", "trAdvReqWrap", "trAdvRcvWrap"].forEach(function (id) { $(id).hidden = !adv; });
     var cur = $("trStatus").value;
-    fillSelect($("trStatus"), TORDER.filter(function (s) { return adv || (s !== "adv_req" && s !== "adv_rcv"); })
+    fillSelect($("trStatus"), TORDER.filter(function (s) { return (adv || (s !== "adv_req" && s !== "adv_rcv")) && (isAdmin() || rank(s) < rank("approved")); })
       .map(function (s) { return [s, TSTATUS[s]]; }));
     if (!adv && (cur === "adv_req" || cur === "adv_rcv")) $("trStatus").value = "planned";
   }
@@ -1336,7 +1490,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("trType").value = t ? t.type : "Audit";
     $("trPayment").value = t ? t.payment : "advance";
     $("trDest").value = t ? t.destination : "";
-    $("trTravellers").value = t ? t.travellers : "";
+    $("trTravellers").value = t ? t.travellers : (me ? me.name : "");
     $("trStart").value = t ? t.start : ""; $("trEnd").value = t ? t.end : "";
     $("trBT").value = t && t.bTransport ? t.bTransport : "";
     $("trBM").value = t && t.bMeal ? t.bMeal : "";
@@ -1349,8 +1503,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     Object.keys(DATE_FIELD).forEach(function (k) { $(DATE_FIELD[k]).value = t ? (t[k] || "") : ""; });
     $("trApprovedBy").value = t ? t.approvedBy : "";
     $("trNotes").value = t ? t.notes : "";
-    $("trStamp").textContent = t && t.createdAt ? "Created " + fmtStamp(t.createdAt) + (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) : "") : "";
-    $("trDelete").hidden = !t; $("trDelete").textContent = "Delete trip"; $("trDelete").className = "btn ghost";
+    $("trStamp").textContent = t && t.createdAt ? "Created " + fmtStamp(t.createdAt) + (t.createdByName ? " by " + t.createdByName : "") +
+      (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) + (t.updatedByName ? " by " + t.updatedByName : "") : "") : "";
+    ["trApproved", "trSettled", "trApprovedBy"].forEach(function (id) { $(id).disabled = !isAdmin(); $(id).title = isAdmin() ? "" : "Filled in by an Admin"; });
+    $("trDelete").hidden = !t || !t.canDelete; $("trDelete").textContent = "Delete trip"; $("trDelete").className = "btn ghost";
     openDlg($("tripDlg")); $("trPurpose").focus();
   }
   $("trPayment").addEventListener("change", syncTripForm);
@@ -1386,7 +1542,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       start: start, end: end, advance: adv ? r2($("trAdvance").value) : 0,
       bTransport: r2($("trBT").value), bMeal: r2($("trBM").value), bAccom: r2($("trBA").value), budget: budgetTotal(),
       status: $("trStatus").value, approvedBy: $("trApprovedBy").value.trim(), notes: $("trNotes").value.trim(),
-      createdAt: old ? old.createdAt : now, updatedAt: now
+      createdAt: old ? old.createdAt : now, updatedAt: now,
+      canEdit: true, canDelete: old ? !!old.canDelete : true, createdBy: old ? old.createdBy : me.username,
+      createdByName: old ? old.createdByName : me.name, updatedByName: me.name
     };
     Object.keys(DATE_FIELD).forEach(function (k) { t[k] = $(DATE_FIELD[k]).value; });
     if (!adv) { t.advReq = ""; t.advRcv = ""; }
@@ -1525,6 +1683,124 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     renderTrips();
     send({ action: "doc_delete", id: id }, true);
   }
+
+  /* ================= Users (Admin only) ================= */
+  var users = [], usersLoaded = false, editingUser = null;
+  function applyUsers(j) {
+    if (j.me) setMe(j.me);
+    if (pending > 0) return;
+    users = Array.isArray(j.users) ? j.users : [];
+    usersLoaded = true;
+    renderUsers();
+  }
+  function loadUsers() {
+    if (!token) { askLogin(""); return; }
+    setSync("busy", "Loading users…");
+    return api({ action: "users_list" }).then(function (j) {
+      applyUsers(j); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow());
+    }).catch(function (e) { handleError(e, "Loading users"); });
+  }
+  function userName(u) { var x = users.find(function (k) { return k.username === u; }); return x ? x.name : u; }
+  function userCard(u) {
+    var see = u.role === "admin" ? "everyone" : (u.canSee.length ? u.canSee.map(userName).join(", ") : "own items only");
+    return '<article class="user' + (u.active ? "" : " inactive") + '" data-role="' + esc(u.role) + '" data-u="' + esc(u.username) + '"><div>' +
+      '<div class="title">' + esc(u.name) + (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</div>" +
+      '<div class="meta"><span class="pill role-' + esc(u.role) + '">' + esc(ROLE_LBL[u.role] || u.role) + "</span><span>" + esc(u.username) + "</span>" +
+        (u.active ? "" : '<span class="pill off">Inactive</span>') +
+        (u.mustChange ? '<span class="pill soon">Temporary password</span>' : "") +
+        "<span>Last sign-in: " + (u.lastLogin ? esc(fmtStamp(u.lastLogin)) : "never") + "</span></div>" +
+      '<div class="meta">Sees: ' + esc(see) + "</div></div>" +
+      '<div class="ctl"><button class="btn ghost small" type="button" data-act="uedit">Edit</button></div></article>';
+  }
+  function renderUsers() {
+    var list = $("uList");
+    if (!usersLoaded) { list.innerHTML = '<div class="empty">Loading users…</div>'; $("uCount").textContent = ""; return; }
+    var q = $("uq").value.trim().toLowerCase();
+    var v = users.filter(function (u) { return !q || (u.name + " " + u.username).toLowerCase().indexOf(q) >= 0; });
+    v.sort(function (a, b) { return (a.active === b.active ? 0 : a.active ? -1 : 1) || (a.name < b.name ? -1 : 1); });
+    $("uCount").textContent = "Showing " + v.length + " of " + users.length + (users.length === 1 ? " user" : " users");
+    list.innerHTML = v.length ? v.map(userCard).join("") : '<div class="empty">No users match this search.</div>';
+  }
+  $("uq").addEventListener("input", renderUsers);
+  $("uList").addEventListener("click", function (e) {
+    if (e.target.dataset.act !== "uedit") return;
+    var a = e.target.closest(".user");
+    var u = users.find(function (k) { return k.username === a.dataset.u; });
+    if (u) openUserDlg(u);
+  });
+  $("uNew").addEventListener("click", function () { openUserDlg(null); });
+  function genPw() {
+    var c = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", out = "", a = new Uint32Array(10);
+    crypto.getRandomValues(a);
+    for (var i = 0; i < a.length; i++) out += c.charAt(a[i] % c.length);
+    return out;
+  }
+  function syncUserForm() {
+    var adm = $("usRole").value === "admin";
+    $("usSeeHead").hidden = adm; $("usSeeWrap").hidden = adm;
+  }
+  function openUserDlg(u) {
+    editingUser = u ? u.username : null;
+    var self = !!(u && me && u.username === me.username);
+    $("usTitle").textContent = u ? "Edit user · " + u.username : "New user";
+    $("usUser").value = u ? u.username : ""; $("usUser").readOnly = !!u;
+    $("usName").value = u ? u.name : "";
+    $("usRole").value = u ? u.role : "staff"; $("usRole").disabled = self;
+    $("usActive").checked = u ? u.active : true; $("usActive").disabled = self;
+    var others = users.filter(function (k) { return !u || k.username !== u.username; });
+    $("usSee").innerHTML = others.length ? others.map(function (k) {
+      return '<label><input type="checkbox" value="' + esc(k.username) + '"' + (u && u.canSee.indexOf(k.username) >= 0 ? " checked" : "") + "> " +
+        esc(k.name) + (k.active ? "" : ' <span class="hint">(inactive)</span>') + "</label>";
+    }).join("") : '<span class="hint">No other users yet.</span>';
+    $("usPw").value = u ? "" : genPw();
+    $("usPwHead").textContent = u ? "Reset password" : "Temporary password";
+    var b = $("usReset"); b.hidden = !u; b.textContent = "Reset password"; b.className = "btn ghost small"; b.dataset.armed = "";
+    $("usPwHint").textContent = u
+      ? "Only if they forgot it: type or generate a temporary password, then select Reset password. They are signed out and must choose a new one."
+      : "Give this to the person. They must choose their own password the first time they sign in.";
+    $("usErr").textContent = "";
+    $("usStamp").textContent = u ? "Created " + fmtStamp(u.createdAt) + (u.updatedAt ? " · Updated " + fmtStamp(u.updatedAt) : "") + (self ? " · You cannot change your own role or deactivate yourself." : "") : "";
+    syncUserForm();
+    openDlg($("userDlg")); (u ? $("usName") : $("usUser")).focus();
+  }
+  $("usRole").addEventListener("change", syncUserForm);
+  $("usGen").addEventListener("click", function () { $("usPw").value = genPw(); });
+  $("usCancel").addEventListener("click", function () { shutDlg($("userDlg")); editingUser = null; });
+  function userCall(payload, doneMsg) {
+    setSync("busy", "Saving…");
+    return api(payload).then(function (j) {
+      shutDlg($("userDlg")); editingUser = null;
+      applyUsers(j); setSync("ok", "Saved to Google Sheet at " + timeNow());
+      if (doneMsg) { notice(doneMsg); noticeUntil = Date.now() + 120000; }
+    }).catch(function (err) {
+      if (err && /^(auth|must_change)$/.test(err.code)) { shutDlg($("userDlg")); handleError(err, "Saving"); return; }
+      setSync("err", "Not saved at " + timeNow());
+      $("usStamp").textContent = "";
+      $("usErr").textContent = err && err.detail ? err.detail : "Could not save. Check your connection and try again.";
+    });
+  }
+  $("usReset").addEventListener("click", function () {
+    var pw = $("usPw").value.trim(), b = $("usReset");
+    if (pw.length < 8) { $("usErr").textContent = "Type or generate a temporary password of at least 8 characters first."; return; }
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm reset"; b.className = "btn danger small"; return; }
+    var u = editingUser;
+    $("usErr").textContent = ""; $("usStamp").textContent = "Resetting…";
+    userCall({ action: "user_reset", user: { username: u, tempPassword: pw } },
+      "Password reset for " + userName(u) + ". Temporary password: " + pw + " — give it to them; they choose their own when they sign in.");
+  });
+  $("userForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var isNew = !editingUser;
+    var uname = $("usUser").value.trim().toLowerCase(), name = $("usName").value.trim(), pw = $("usPw").value.trim();
+    if (!/^[a-z0-9._-]{3,30}$/.test(uname)) { $("usErr").textContent = "Username: 3–30 characters, using letters, numbers, dot, dash or underscore."; return; }
+    if (!name) { $("usErr").textContent = "Enter the person's name."; return; }
+    if (isNew && pw.length < 8) { $("usErr").textContent = "The temporary password must be at least 8 characters."; return; }
+    var see = Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; });
+    $("usErr").textContent = ""; $("usStamp").textContent = "Saving…";
+    userCall({ action: "user_save", user: { isNew: isNew, username: uname, name: name, role: $("usRole").value,
+      active: $("usActive").checked, canSee: $("usRole").value === "admin" ? [] : see, tempPassword: isNew ? pw : "" } },
+      isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in." : "");
+  });
 
   /* ================= Reports ================= */
   var rView = "summary";
@@ -1763,19 +2039,20 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     loaded = true; render();
     setSync("err", "Not connected");
     notice("Setup needed: open this file, find API_URL near the bottom, and paste your Apps Script web app URL. See SETUP-GUIDE for steps.");
-    ["refresh", "lock"].forEach(function (id) { $(id).disabled = true; });
+    $("refresh").disabled = true;
     readOnly = true; render();
-  } else if (passcode || !needsPasscode) {
+  } else if (token) {
     loadTasks();
   } else {
-    setSync("err", "Passcode needed"); askPasscode("");
+    setSync("err", "Not signed in"); askLogin("");
   }
 
   // Pick up teammates' changes: every 60 seconds while the page is in view, and when you come back to the tab.
-  function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "docDlg", "fkeyDlg", "keyDlg"].some(function (id) { return $(id).open; }); }
+  function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "docDlg", "loginDlg", "pwDlg", "userDlg"].some(function (id) { return $(id).open; }); }
   function autoRefresh() {
-    if (document.visibilityState !== "visible" || pending !== 0 || !passcode || !loaded || anyDialogOpen()) return;
-    if (view === "trips") { if (fkey && tripsLoaded) loadTrips(); }
+    if (document.visibilityState !== "visible" || pending !== 0 || !token || !loaded || anyDialogOpen()) return;
+    if (view === "trips") { if (tripsLoaded) loadTrips(); }
+    else if (view === "users") { if (usersLoaded) loadUsers(); }
     else loadTasks();
   }
   setInterval(autoRefresh, 60000);
