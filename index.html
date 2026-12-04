@@ -314,6 +314,10 @@ table.perm .xrole:hover { color: var(--crit); }
 .newrole { display: flex; gap: 6px; align-items: center; }
 .newrole input { width: 160px; padding: 5px 8px; font-size: 13px; }
 #permMsg.unsaved { color: var(--warn); font-weight: 600; }
+.linkbtn { border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; padding: 0; font: inherit; font-size: 13px; }
+.ok-text { color: var(--ok); font-size: 13px; font-weight: 600; min-height: 1em; margin: 6px 0 0; }
+.pwsec { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.pwsec h3 { margin: 0 0 6px; }
 .ro-note { font-size: 12px; color: var(--muted); font-style: italic; }
 
 /* ---------- reports ---------- */
@@ -398,7 +402,7 @@ table.perm .xrole:hover { color: var(--crit); }
     <span class="who" id="who" hidden></span>
     <span id="syncState" class="dot">Connecting…</span>
     <button class="btn ghost small" id="refresh" type="button">Refresh</button>
-    <button class="btn ghost small" id="pwBtn" type="button" hidden>Change password</button>
+    <button class="btn ghost small" id="pwBtn" type="button" hidden>My account</button>
     <button class="btn ghost small" id="signOut" type="button" hidden>Sign out</button>
   </div>
 
@@ -645,12 +649,33 @@ table.perm .xrole:hover { color: var(--crit); }
   <form id="loginForm" method="dialog">
     <h2>Sign in</h2>
     <div class="form">
-      <label class="f full">Username<input id="liUser" autocomplete="username" required maxlength="30" autocapitalize="none" spellcheck="false"></label>
+      <label class="f full">Username or email<input id="liUser" autocomplete="username" required maxlength="120" autocapitalize="none" spellcheck="false"></label>
       <label class="f full">Password<input id="liPass" type="password" autocomplete="current-password" required></label>
     </div>
     <p class="err-text" id="liErr"></p>
-    <p class="hint">Forgot your password? Ask an Admin to reset it.</p>
+    <p class="hint"><button type="button" class="linkbtn" id="liForgot">Forgot password?</button> A code is sent to your recovery email. No recovery email? Ask an Admin to reset it.</p>
     <div class="actions"><span></span><div><button class="btn" id="liBtn" type="submit">Sign in</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="fpDlg">
+  <form id="fpForm" method="dialog" autocomplete="off">
+    <h2>Reset your password</h2>
+    <p class="hint">Enter your username or recovery email. If the account has a recovery email, we send a 6-digit code to it.</p>
+    <div class="form">
+      <label class="f full">Username or email<input id="fpWho" maxlength="120" autocapitalize="none" spellcheck="false"></label>
+    </div>
+    <div class="actions" style="margin-top:8px"><span></span><div><button class="btn ghost" id="fpSend" type="button">Send code</button></div></div>
+    <p class="ok-text" id="fpSent"></p>
+    <div id="fpStep2" hidden>
+      <div class="form">
+        <label class="f full">6-digit code from the email<input id="fpCode" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label>
+        <label class="f full">New password (at least 8 characters)<input id="fpNew" type="password" autocomplete="new-password" minlength="8"></label>
+        <label class="f full">Repeat new password<input id="fpNew2" type="password" autocomplete="new-password" minlength="8"></label>
+      </div>
+    </div>
+    <p class="err-text" id="fpErr"></p>
+    <div class="actions"><button class="btn ghost" id="fpBack" type="button">Back to sign in</button><div><button class="btn" id="fpSave" type="submit" hidden>Set new password</button></div></div>
   </form>
 </dialog>
 
@@ -665,6 +690,12 @@ table.perm .xrole:hover { color: var(--crit); }
     </div>
     <p class="err-text" id="pwErr"></p>
     <div class="actions"><button class="btn ghost" id="pwCancel" type="button">Cancel</button><div><button class="btn" type="submit">Save password</button></div></div>
+    <div class="pwsec" id="pwEmailSec">
+      <h3>Recovery email</h3>
+      <p class="hint">Used only to send you a code if you forget your password. You can also sign in with it. Enter your current password above to save it.</p>
+      <div class="pwrow"><input id="pwEmail" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com"><button class="btn ghost small" id="pwEmailSave" type="button">Save email</button></div>
+      <p class="ok-text" id="pwEmailMsg"></p>
+    </div>
   </form>
 </dialog>
 
@@ -674,6 +705,8 @@ table.perm .xrole:hover { color: var(--crit); }
     <div class="form">
       <label class="f">Username<input id="usUser" required maxlength="30" autocapitalize="none" spellcheck="false" placeholder="e.g. sok.somoun"></label>
       <label class="f">Name (as used for Owner and Travellers)<input id="usName" required maxlength="60" placeholder="e.g. Sok Somoun"></label>
+      <label class="f full">Recovery email (optional)<input id="usEmail" type="email" maxlength="120" placeholder="name@example.com" autocapitalize="none" spellcheck="false"></label>
+      <p class="hint full" id="usUserHint" hidden>To fix a typo, edit the username. The person then signs in with the new one (same password), and everything they created moves with it.</p>
       <label class="check full"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
       <h3>Roles</h3>
       <div class="full"><div class="seelist" id="usRoles"></div><p class="hint">Tick one or more. Permissions for each role are set in Roles &amp; permissions.</p></div>
@@ -903,7 +936,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   $("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var u = $("liUser").value.trim().toLowerCase(), pw = $("liPass").value;
+    var u = $("liUser").value.trim().toLowerCase(), pw = $("liPass").value;   // username or recovery email
     if (!u || !pw) return;
     $("liErr").textContent = "Checking…"; $("liBtn").disabled = true;
     api({ action: "login", username: u, password: pw }).then(function (j) {
@@ -924,19 +957,80 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   });
   $("loginDlg").addEventListener("cancel", function (e) { e.preventDefault(); });   // signing in is required
 
+  /* ----- forgot password: emailed code ----- */
+  function fpReset() {
+    $("fpWho").value = $("liUser").value.trim(); $("fpCode").value = ""; $("fpNew").value = ""; $("fpNew2").value = "";
+    $("fpErr").textContent = ""; $("fpSent").textContent = ""; $("fpStep2").hidden = true; $("fpSave").hidden = true;
+    $("fpSend").disabled = false; $("fpSend").textContent = "Send code";
+  }
+  $("liForgot").addEventListener("click", function () { fpReset(); openDlg($("fpDlg")); $("fpWho").focus(); });
+  $("fpBack").addEventListener("click", function () { shutDlg($("fpDlg")); $("liUser").focus(); });
+  $("fpCode").addEventListener("input", function () { $("fpErr").textContent = ""; });
+  $("fpDlg").addEventListener("cancel", function () { $("liUser").focus(); });
+  $("fpSend").addEventListener("click", function () {
+    var who = $("fpWho").value.trim().toLowerCase();
+    if (!who) { $("fpErr").textContent = "Enter your username or recovery email."; return; }
+    $("fpErr").textContent = ""; $("fpSent").textContent = "Sending…"; $("fpSend").disabled = true;
+    api({ action: "forgot", who: who }).then(function (j) {
+      $("fpSent").textContent = j.message || "If that account has a recovery email, a code is on its way.";
+      $("fpStep2").hidden = false; $("fpSave").hidden = false; $("fpSend").textContent = "Send again";
+      setTimeout(function () { $("fpSend").disabled = false; }, 60000);
+      $("fpCode").focus();
+    }).catch(function (err) {
+      $("fpSend").disabled = false; $("fpSent").textContent = "";
+      $("fpErr").textContent = err && err.code === "unknown_action" ? "The Apps Script is still the old version. Ask an Admin to deploy the new Code.gs."
+        : err && err.detail ? err.detail : "Could not reach the Google Sheet. Check your connection and try again.";
+    });
+  });
+  $("fpForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var who = $("fpWho").value.trim().toLowerCase(), code = $("fpCode").value.replace(/\s/g, ""), nw = $("fpNew").value;
+    if (!/^\d{6}$/.test(code)) { $("fpErr").textContent = "Enter the 6-digit code from the email."; return; }
+    if (nw.length < 8) { $("fpErr").textContent = "The new password must be at least 8 characters."; return; }
+    if (nw !== $("fpNew2").value) { $("fpErr").textContent = "The two new passwords are different."; return; }
+    $("fpErr").textContent = "Saving…"; $("fpSave").disabled = true;
+    api({ action: "reset_with_code", who: who, code: code, newPassword: nw }).then(function (j) {
+      $("fpSave").disabled = false;
+      shutDlg($("fpDlg"));
+      $("liUser").value = j.username || who; $("liPass").value = "";
+      $("liErr").textContent = ""; askLogin("");
+      $("liErr").textContent = "Password changed. Sign in with your new password.";
+      $("liPass").focus();
+    }).catch(function (err) {
+      $("fpSave").disabled = false;
+      $("fpErr").textContent = err && err.detail ? err.detail : "Could not reach the Google Sheet. Check your connection and try again.";
+    });
+  });
+
   var pwForced = false;
   function askNewPassword(forced) {
     pwForced = !!forced;
-    $("pwTitle").textContent = forced ? "Choose your own password" : "Change password";
+    $("pwTitle").textContent = forced ? "Choose your own password" : "My account";
     $("pwIntro").textContent = forced ? "You signed in with a temporary password. Choose your own to continue." : "";
     $("pwOldWrap").hidden = forced && !!lastLoginPw;
     $("pwOld").value = ""; $("pwNew").value = ""; $("pwNew2").value = ""; $("pwErr").textContent = "";
+    $("pwEmailSec").hidden = !!forced; $("pwEmail").value = me && me.email ? me.email : ""; $("pwEmailMsg").textContent = "";
     $("pwCancel").textContent = forced ? "Sign out" : "Cancel";
     var d = $("pwDlg");
     if (!d.open) openDlg(d);
     ($("pwOldWrap").hidden ? $("pwNew") : $("pwOld")).focus();
   }
   $("pwBtn").addEventListener("click", function () { askNewPassword(false); });
+  $("pwEmailSave").addEventListener("click", function () {
+    var pw = $("pwOld").value, em = $("pwEmail").value.trim();
+    $("pwEmailMsg").textContent = ""; $("pwErr").textContent = "";
+    if (!pw) { $("pwErr").textContent = "Enter your current password above to save the recovery email."; $("pwOld").focus(); return; }
+    if (em && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(em)) { $("pwErr").textContent = "That email does not look right."; return; }
+    $("pwEmailSave").disabled = true;
+    api({ action: "set_email", email: em, password: pw }).then(function (j) {
+      $("pwEmailSave").disabled = false; setMe(j.me);
+      $("pwEmailMsg").textContent = em ? "Recovery email saved." : "Recovery email removed.";
+    }).catch(function (err) {
+      $("pwEmailSave").disabled = false;
+      if (err && err.code === "auth") { shutDlg($("pwDlg")); handleError(err, "Saving"); return; }
+      $("pwErr").textContent = err && err.detail ? err.detail : "Could not save. Check your connection and try again.";
+    });
+  });
   $("pwCancel").addEventListener("click", function () { if (pwForced) doSignOut(); else shutDlg($("pwDlg")); });
   $("pwDlg").addEventListener("cancel", function (e) { if (pwForced) e.preventDefault(); });
   $("pwForm").addEventListener("submit", function (e) {
@@ -1768,15 +1862,16 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var list = $("uList");
     if (!usersLoaded) { list.innerHTML = '<div class="empty">Loading users…</div>'; $("uCount").textContent = ""; return; }
     var q = $("uq").value.trim().toLowerCase();
-    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + u.roles.join(" ")).toLowerCase().indexOf(q) >= 0; });
+    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + (u.email || "") + " " + u.roles.join(" ")).toLowerCase().indexOf(q) >= 0; });
     v.sort(function (a, b) { return (a.active === b.active ? 0 : a.active ? -1 : 1) || (a.name < b.name ? -1 : 1); });
     $("uCount").textContent = "Showing " + v.length + " of " + users.length + (users.length === 1 ? " user" : " users");
     if (!v.length) { list.innerHTML = '<div class="empty">No users match this search.</div>'; return; }
-    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Roles</th><th>Also sees</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
+    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Recovery email</th><th>Roles</th><th>Also sees</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
       v.map(function (u) {
         var adm = u.roles.indexOf("admin") >= 0;
         return '<tr data-u="' + esc(u.username) + '"' + (u.active ? "" : ' class="inactive"') + "><td><b>" + esc(u.name) + "</b>" +
           (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</td><td>" + esc(u.username) + "</td><td>" +
+          (u.email ? esc(u.email) : '<span class="hint">—</span>') + "</td><td>" +
           (u.roles.length ? u.roles.map(rolePill).join("") : '<span class="pill off">No role</span>') + "</td><td>" +
           (adm ? '<span class="hint">everyone</span>' : u.canSee.length ? esc(u.canSee.map(userName).join(", ")) : '<span class="hint">—</span>') + "</td><td>" +
           (u.active ? '<span class="pill lock">Active</span>' : '<span class="pill off">Off</span>') +
@@ -1886,7 +1981,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     editingUser = u ? u.username : null;
     var self = !!(u && me && u.username === me.username);
     $("usTitle").textContent = u ? "Edit user · " + u.username : "New user";
-    $("usUser").value = u ? u.username : ""; $("usUser").readOnly = !!u;
+    $("usUser").value = u ? u.username : ""; $("usUserHint").hidden = !u;
+    $("usEmail").value = u ? (u.email || "") : "";
     $("usName").value = u ? u.name : "";
     $("usActive").checked = u ? u.active : true; $("usActive").disabled = self;
     $("usRoles").innerHTML = roleList.map(function (r) {
@@ -1945,9 +2041,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (isNew && pw.length < 8) { $("usErr").textContent = "The temporary password must be at least 8 characters."; return; }
     var see = Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; });
     $("usErr").textContent = ""; $("usStamp").textContent = "Saving…";
-    userCall({ action: "user_save", user: { isNew: isNew, username: uname, name: name, roles: roles,
+    var renamed = !isNew && uname !== editingUser;
+    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), name: name, roles: roles,
       active: $("usActive").checked, canSee: roles.indexOf("admin") >= 0 ? [] : see, tempPassword: isNew ? pw : "" } },
-      isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in." : "");
+      isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in."
+        : renamed ? "Username changed from " + editingUser + " to " + uname + ". Tell " + name + " to sign in with the new username (same password)." : "");
   });
 
   /* ================= Reports ================= */
@@ -2196,7 +2294,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
 
   // Pick up teammates' changes: every 60 seconds while the page is in view, and when you come back to the tab.
-  function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "docDlg", "loginDlg", "pwDlg", "userDlg"].some(function (id) { return $(id).open; }); }
+  function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "docDlg", "loginDlg", "fpDlg", "pwDlg", "userDlg"].some(function (id) { return $(id).open; }); }
   function autoRefresh() {
     if (document.visibilityState !== "visible" || pending !== 0 || !token || !loaded || anyDialogOpen()) return;
     if (view === "trips") { if (tripsLoaded) loadTrips(); }
