@@ -63,6 +63,7 @@ body {
   font-family: var(--font-body); font-size: 15px; line-height: 1.45;
 }
 .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 56px; display: flex; flex-direction: column; gap: 18px; }
+body.wide .wrap { max-width: 1400px; }
 h1 { font-family: var(--font-display); font-size: 30px; line-height: 1.1; margin: 0; letter-spacing: .01em; text-wrap: balance; }
 .head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
 .head p { margin: 4px 0 0; color: var(--muted); }
@@ -205,7 +206,10 @@ button.pill.trip { padding: 1px 8px; line-height: 1.45; border-radius: 10px; hei
 /* ---------- trips ---------- */
 .lockbox { text-align: center; padding: 32px 16px; }
 .lockbox p { color: var(--muted); margin: 6px 0 14px; }
-.money { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+body.wide .money { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1100px) { body.wide .money { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .money, body.wide .money { grid-template-columns: 1fr 1fr; } }
 .money div { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--navy-text); border-radius: 6px; padding: 10px 12px; }
 .money .owe { border-left-color: var(--crit); }
 .money .ret { border-left-color: var(--orange); }
@@ -216,12 +220,12 @@ button.pill.trip { padding: 1px 8px; line-height: 1.45; border-radius: 10px; hei
 .tile[data-t="advance"] { border-top-color: var(--warn); }
 .tile[data-t="claimdue"] { border-top-color: var(--crit); }
 .tile[data-t="payment"] { border-top-color: var(--accent); }
+.tile[data-t="payment"] b { color: var(--link); }
 .tile[data-t="settled"] { border-top-color: var(--ok); }
 .trip { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--idle); border-radius: 6px; padding: 12px; }
 .trip[data-s="adv_req"], .trip[data-s="adv_rcv"] { border-left-color: var(--warn); }
-.trip[data-s="done"] { border-left-color: var(--warn); }
-.trip[data-s="submitted"], .trip[data-s="approved"] { border-left-color: var(--accent); }
-.trip[data-s="settled"] { border-left-color: var(--ok); }
+.trip[data-s="done"] { border-left-color: var(--accent); }
+.trip[data-s="paid"] { border-left-color: var(--ok); }
 .trip.late { border-left-color: var(--crit); }
 .trip-top { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: start; }
 .trip .tid { font-family: var(--font-display); color: var(--navy-text); font-size: 14px; letter-spacing: .02em; }
@@ -233,9 +237,47 @@ button.pill.trip { padding: 1px 8px; line-height: 1.45; border-radius: 10px; hei
 .nums .pos b { color: var(--warn); }
 @media (max-width: 560px) { .nums { grid-template-columns: 1fr 1fr; } .trip-top { grid-template-columns: 1fr; } .trip-top .ctl { justify-content: flex-start; } }
 .pill.st-planned { background: var(--line); }
-.pill.st-adv_req, .pill.st-adv_rcv, .pill.st-done { background: var(--warn-soft); color: var(--warn); }
-.pill.st-submitted, .pill.st-approved { background: var(--accent-soft); color: var(--link); }
-.pill.st-settled { background: var(--ok-soft); color: var(--ok); }
+.pill.st-adv_req, .pill.st-adv_rcv { background: var(--warn-soft); color: var(--warn); }
+.pill.st-done { background: var(--accent-soft); color: var(--link); }
+.pill.st-paid { background: var(--ok-soft); color: var(--ok); }
+.pill.pp { background: var(--navy); color: #fff; }
+/* ---------- dashboard ---------- */
+.dash { display: flex; flex-direction: column; gap: 10px; }
+.dgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.dcard { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+.dcard.span2 { grid-column: span 2; }
+@media (max-width: 1100px) { .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .dgrid { grid-template-columns: 1fr; } .dcard.span2 { grid-column: auto; } }
+.dhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dhead h3 { margin: 0; }
+.dhead select { width: auto; padding: 3px 8px; font-size: 12px; }
+.pie { display: flex; gap: 12px; align-items: center; }
+.pie svg { width: 118px; height: 118px; flex: none; }
+.pie .ptot { font: 600 15px var(--font-display, sans-serif); fill: var(--ink); }
+.pie .psub { font-size: 10px; fill: var(--muted); }
+.plist { list-style: none; margin: 0; padding: 0; font-size: 12px; flex: 1; min-width: 0; display: grid; gap: 5px; }
+.plist li { display: grid; grid-template-columns: 12px 1fr auto; gap: 6px; align-items: center; }
+.plist i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.plist b { font-variant-numeric: tabular-nums; }
+.plist span.k { overflow-wrap: anywhere; line-height: 1.25; }
+.plist .pc { display: block; color: var(--muted); font-size: 11px; }
+.plist li { align-items: start; }
+.plist i { margin-top: 2px; }
+.dcard h3 { margin: 0 0 8px; font-size: 14px; color: var(--navy-text); }
+.drow { margin-bottom: 9px; }
+.dlab { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.dlab .dnum { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.dbar { position: relative; height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; margin-top: 3px; border: 1px solid var(--line); }
+.dbar .db-b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); }
+.dbar .db-s { position: absolute; left: 0; top: 2px; bottom: 2px; background: var(--navy-text); border-radius: 0 4px 4px 0; }
+.dbar .db-s.over { background: var(--crit); }
+.dsub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.dsub .neg { color: var(--crit); font-weight: 600; }
+.dlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.dlegend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.dchart svg { width: 100%; height: auto; display: block; }
+.dchart text { font: 11px var(--font-body, sans-serif); fill: var(--muted); }
+.dchart .tot { fill: var(--ink); font-weight: 600; }
 .next { font-size: 13px; margin-top: 6px; }
 .next strong { color: var(--ink); }
 .exp { margin-top: 10px; }
@@ -393,7 +435,7 @@ table.perm .xrole:hover { color: var(--crit); }
 
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" id="tabTasks" data-view="tasks" aria-selected="true"><span aria-hidden="true">✓</span> Tasks</button>
-    <button type="button" role="tab" id="tabTrips" data-view="trips" aria-selected="false"><span aria-hidden="true">✈</span> Trips &amp; Payments</button>
+    <button type="button" role="tab" id="tabTrips" data-view="trips" aria-selected="false"><span aria-hidden="true">💳</span> Payments</button>
     <button type="button" role="tab" id="tabUsers" data-view="users" aria-selected="false" hidden><span aria-hidden="true">👤</span> Users</button>
   </nav>
   </div>
@@ -443,38 +485,51 @@ table.perm .xrole:hover { color: var(--crit); }
 
 <div class="view" id="viewTrips" hidden>
   <div id="tBody" class="view">
-    <section class="tiles" aria-label="Trip summary, select one to filter">
-      <button class="tile" data-t="open" aria-pressed="false"><b id="tnOpen">0</b><span>Open trips</span></button>
+    <section class="tiles" aria-label="Payment summary, select one to filter">
+      <button class="tile" data-t="open" aria-pressed="false"><b id="tnOpen">0</b><span>Open (not paid)</span></button>
       <button class="tile" data-t="advance" aria-pressed="false"><b id="tnAdvance">0</b><span>Waiting for advance</span></button>
-      <button class="tile" data-t="claimdue" aria-pressed="false"><b id="tnClaim">0</b><span>Claim not submitted</span></button>
-      <button class="tile" data-t="payment" aria-pressed="false"><b id="tnPay">0</b><span>Waiting for Finance</span></button>
-      <button class="tile" data-t="settled" aria-pressed="false"><b id="tnSettled">0</b><span>Settled</span></button>
+      <button class="tile" data-t="claimdue" aria-pressed="false"><b id="tnClaim">0</b><span>Ended, not marked Done</span></button>
+      <button class="tile" data-t="payment" aria-pressed="false"><b id="tnPay">0</b><span>Done, to be paid</span></button>
+      <button class="tile" data-t="settled" aria-pressed="false"><b id="tnSettled">0</b><span>Paid</span></button>
     </section>
 
     <section class="money" aria-label="Money summary">
-      <div><b id="mSpent">$0.00</b><span id="mSpentLbl">Spent (all trips shown)</span></div>
-      <div><b id="mOut">$0.00</b><span>Advances not yet settled</span></div>
-      <div class="owe"><b id="mOwe">$0.00</b><span>Finance still owes staff</span></div>
-      <div class="ret"><b id="mRet">$0.00</b><span>Staff still to return</span></div>
+      <div><b id="mBudget">$0.00</b><span>Budget</span></div>
+      <div><b id="mSpent">$0.00</b><span id="mSpentLbl">Spent</span></div>
+      <div><b id="mRemain">$0.00</b><span>Remaining budget</span></div>
+      <div class="owe"><b id="mOwe">$0.00</b><span>To pay staff (Done)</span></div>
+      <div class="ret"><b id="mRet">$0.00</b><span>Staff to return (Done)</span></div>
+      <div><b id="mOut">$0.00</b><span>Advances with staff</span></div>
+    </section>
+
+    <section class="panel dash" id="dash" aria-label="Dashboard">
+      <div class="sect"><h2>📊 Dashboard</h2>
+        <div class="ctl"><span class="dlegend"><span><i style="background:var(--accent-soft);border:1px solid var(--line)"></i>Budget</span><span><i style="background:var(--navy-text)"></i>Spent</span><span><i style="background:var(--crit)"></i>Over budget</span></span>
+          <button class="btn ghost small" id="dToggle" type="button">Hide</button></div>
+      </div>
+      <p class="hint" id="dHint">Follows the filters below (purpose, mission type, team, period, search).</p>
+      <div id="dBody"></div>
     </section>
 
     <section class="tools">
-      <label class="f grow">Search<input id="tq" type="search" placeholder="Trip ID, purpose, place or traveller"></label>
-      <label class="f">Type<select id="tType"><option value="">All types</option></select></label>
+      <label class="f grow">Search<input id="tq" type="search" placeholder="ID, title, place or person"></label>
+      <label class="f">Purpose<select id="tPurpose"><option value="">All purposes</option></select></label>
+      <label class="f">Mission type<select id="tType"><option value="">All types</option></select></label>
+      <label class="f">Team<select id="tTeam"><option value="">All teams</option></select></label>
       <label class="f">Period<select id="tPeriod"><option value="">All dates</option></select></label>
       <button class="btn ghost" id="tClear" type="button">Show all</button>
       <button class="btn ghost" id="tReportsBtn" type="button">Reports</button>
-      <button class="btn alt" id="tNew" type="button">+ New trip</button>
+      <button class="btn alt" id="tNew" type="button">+ New payment</button>
     </section>
 
     <div class="count" id="tCount"></div>
-    <section class="list" id="tList" aria-live="polite"><div class="empty">Loading trips…</div></section>
+    <section class="list" id="tList" aria-live="polite"><div class="empty">Loading payments…</div></section>
   </div>
 
   <div id="rBody" class="view" hidden>
     <section class="panel rbar">
       <div class="rbar-row">
-        <button class="btn ghost" id="rBack" type="button">← Back to trips</button>
+        <button class="btn ghost" id="rBack" type="button">← Back to payments</button>
         <div class="seg" role="tablist" aria-label="Report">
           <button type="button" role="tab" data-r="summary" aria-selected="true">Expense summary</button>
           <button type="button" role="tab" data-r="outstanding" aria-selected="false">Outstanding</button>
@@ -487,10 +542,12 @@ table.perm .xrole:hover { color: var(--crit); }
         <label class="f" id="rPickWrap">Which<select id="rPick"></select></label>
         <label class="f" id="rFromWrap" hidden>From<input id="rFrom" type="date"></label>
         <label class="f" id="rToWrap" hidden>To<input id="rTo" type="date"></label>
-        <label class="f">Trip type<select id="rType"><option value="">All types</option></select></label>
+        <label class="f">Purpose<select id="rPurpose"><option value="">All purposes</option></select></label>
+        <label class="f">Mission type<select id="rType"><option value="">All types</option></select></label>
+        <label class="f">Team<select id="rTeam"><option value="">All teams</option></select></label>
         <div class="rbar-act">
           <button class="btn ghost" id="rCsvExp" type="button">Export expenses (CSV)</button>
-          <button class="btn ghost" id="rCsvTrips" type="button">Export trips (CSV)</button>
+          <button class="btn ghost" id="rCsvTrips" type="button">Export payments (CSV)</button>
           <button class="btn" id="rPrint" type="button">Print / PDF</button>
         </div>
       </div>
@@ -518,10 +575,9 @@ table.perm .xrole:hover { color: var(--crit); }
         <button class="btn small" id="permSave" type="button">Save permissions</button>
       </div>
     </div>
-    <p class="hint"><b>View</b> shows the tab or information. <b>Edit</b> also lets the role add and change its own items (Edit includes View).
-      <b>Approve</b> lets the role approve, settle and reopen trips, and see every trip to do so.
+    <p class="hint"><b>View</b> shows the tab or information. <b>Edit</b> also lets the role add and change its own items, including marking a payment Done and Paid (Edit includes View).
       Without <b>Everyone's items</b>, a role sees its own items plus people granted to each user, and changes only its own.
-      Settled trips stay locked until an approver reopens them. Changes apply within a minute, or at once with Refresh.</p>
+      Paid payments stay locked until an Admin reopens them. Changes apply within a minute, or at once with Refresh.</p>
     <div class="tblwrap" id="permT"></div>
     <p class="hint" id="permMsg"></p>
   </section>
@@ -542,7 +598,7 @@ table.perm .xrole:hover { color: var(--crit); }
         <select id="eStatus"><option value="todo">To do</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select>
       </label>
       <label class="f full">Notes<textarea id="eNotes" maxlength="2000" placeholder="Details, blockers, next step"></textarea></label>
-      <label class="f full">Linked trip (optional)<input id="eTrip" maxlength="20" list="tripIds" placeholder="e.g. TR-2026-004"></label>
+      <label class="f full">Linked payment (optional)<input id="eTrip" maxlength="20" list="tripIds" placeholder="e.g. PY-2026-004"></label>
     </div>
     <div class="stamp" id="eStamp"></div>
     <div class="actions">
@@ -557,43 +613,46 @@ table.perm .xrole:hover { color: var(--crit); }
 
 <datalist id="tripIds"></datalist>
 <datalist id="people"></datalist>
+<datalist id="teamsList"></datalist>
 
 <dialog id="tripDlg">
   <form id="tripForm" method="dialog" autocomplete="off">
-    <h2 id="trTitle">New trip</h2>
+    <h2 id="trTitle">New payment</h2>
     <div class="form">
-      <label class="f full">Purpose<input id="trPurpose" required maxlength="200" placeholder="e.g. Q4 station audit – Leg 2 (Battambang, Siem Reap)"></label>
-      <label class="f">Type<select id="trType"></select></label>
+      <label class="f full">Title<input id="trPurpose" required maxlength="200" placeholder="e.g. Q4 station audit – Leg 2, or Buy RCD breakers for ST-08"></label>
+      <label class="f">Purpose<select id="trPurposeType"></select></label>
+      <label class="f">Mission type<select id="trType"></select></label>
       <label class="f">Payment
         <select id="trPayment"><option value="advance">Cash advance, then settle</option><option value="reimburse">Pay first, then reimburse</option></select>
       </label>
-      <label class="f full">Destination / stations<input id="trDest" maxlength="300" placeholder="Places or station names"></label>
-      <label class="f full">Travellers<input id="trTravellers" maxlength="200" placeholder="Names, separated by commas"></label>
+      <label class="f">Team<input id="trTeam" maxlength="40" list="teamsList" placeholder="e.g. Operations"></label>
+      <label class="f full">Place / stations<input id="trDest" maxlength="300" placeholder="Places, stations or supplier"></label>
+      <label class="f full">People<input id="trTravellers" maxlength="200" list="people" placeholder="Names, separated by commas"></label>
       <label class="f">Start date<input id="trStart" type="date"></label>
       <label class="f">End date<input id="trEnd" type="date"></label>
       <h3>Budget (USD)</h3>
       <label class="f">Transportation<input id="trBT" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
       <label class="f">Meal<input id="trBM" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
       <label class="f">Accommodation<input id="trBA" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+      <label class="f">Other<input id="trBO" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Items, repairs, anything else"></label>
       <label class="f">Budget (total)<input id="trBudget" type="text" readonly tabindex="-1" class="total"></label>
-      <label class="f full" id="trAdvWrap">Advance (USD)<input id="trAdvance" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label class="f" id="trAdvWrap">Advance (USD)<input id="trAdvance" type="number" min="0" step="0.01" inputmode="decimal"></label>
       <label class="f full">Status<select id="trStatus"></select></label>
-      <h3>Payment dates</h3>
+      <h3>Dates</h3>
       <label class="f" id="trAdvReqWrap">Advance requested<input id="trAdvReq" type="date"></label>
       <label class="f" id="trAdvRcvWrap">Advance received<input id="trAdvRcv" type="date"></label>
-      <label class="f">Claim submitted<input id="trSubmitted" type="date"></label>
-      <label class="f">Approved<input id="trApproved" type="date"></label>
-      <label class="f">Settled / paid<input id="trSettled" type="date"></label>
-      <label class="f">Approved by<input id="trApprovedBy" maxlength="80"></label>
-      <label class="f full">Notes<textarea id="trNotes" maxlength="2000" placeholder="Request numbers, Finance contact, anything pending"></textarea></label>
+      <label class="f">Done<input id="trDone" type="date"></label>
+      <label class="f">Paid<input id="trPaid" type="date"></label>
+      <label class="f full">Marked paid by<input id="trMarkedBy" maxlength="80" readonly tabindex="-1" placeholder="Filled in when the status is set to Paid"></label>
+      <label class="f full">Notes<textarea id="trNotes" maxlength="2000" placeholder="Request numbers, supplier, anything pending"></textarea></label>
     </div>
-    <p class="hint">Changing the status fills in today's date for that step if it is empty. You can correct any date.</p>
+    <p class="hint">Changing the status fills in today's date for that step if it is empty. You can correct any date. Paid locks the payment; an Admin can reopen it.</p>
     <div class="stamp" id="trStamp"></div>
     <div class="actions">
-      <button class="btn ghost" id="trDelete" type="button">Delete trip</button>
+      <button class="btn ghost" id="trDelete" type="button">Delete payment</button>
       <div>
         <button class="btn ghost" id="trCancel" type="button">Cancel</button>
-        <button class="btn" type="submit">Save trip</button>
+        <button class="btn" type="submit">Save payment</button>
       </div>
     </div>
   </form>
@@ -705,7 +764,8 @@ table.perm .xrole:hover { color: var(--crit); }
     <div class="form">
       <label class="f">Username<input id="usUser" required maxlength="30" autocapitalize="none" spellcheck="false" placeholder="e.g. sok.somoun"></label>
       <label class="f">Name (as used for Owner and Travellers)<input id="usName" required maxlength="60" placeholder="e.g. Sok Somoun"></label>
-      <label class="f full">Recovery email (optional)<input id="usEmail" type="email" maxlength="120" placeholder="name@example.com" autocapitalize="none" spellcheck="false"></label>
+      <label class="f">Team<input id="usTeam" maxlength="40" list="teamsList" placeholder="e.g. Operations"></label>
+      <label class="f">Recovery email (optional)<input id="usEmail" type="email" maxlength="120" placeholder="name@example.com" autocapitalize="none" spellcheck="false"></label>
       <p class="hint full" id="usUserHint" hidden>To fix a typo, edit the username. The person then signs in with the new one (same password), and everything they created moves with it.</p>
       <label class="check full"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
       <h3>Roles</h3>
@@ -1125,7 +1185,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
         '<div class="title">' + esc(t.title) + "</div>" +
         '<div class="meta"><span class="pill ' + esc(t.priority) + '">' + esc(PRI[t.priority] || "Medium") + "</span>" +
           (t.owner ? "<span>" + esc(t.owner) + "</span>" : "<span>Unassigned</span>") + dueChip(t) + tail +
-          (t.tripId ? '<button type="button" class="pill trip" data-act="trip" data-trip="' + esc(t.tripId) + '" title="Open this trip in Trips &amp; Payments">Trip ' + esc(t.tripId) + "</button>" : "") + "</div>" +
+          (t.tripId ? '<button type="button" class="pill trip" data-act="trip" data-trip="' + esc(t.tripId) + '" title="Open this payment">' + esc(t.tripId) + "</button>" : "") + "</div>" +
         (t.notes ? '<div class="notes">' + esc(t.notes) + "</div>" : "") +
       "</div>" +
       '<div class="ctl">' +
@@ -1240,11 +1300,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     closeDlg(); putTask(n);
   });
 
-  /* ================= Trips & Payments ================= */
-  var TSTATUS = { planned: "Planned", adv_req: "Advance requested", adv_rcv: "Advance received", done: "Trip completed",
-    submitted: "Claim submitted", approved: "Approved", settled: "Settled" };
-  var TORDER = ["planned", "adv_req", "adv_rcv", "done", "submitted", "approved", "settled"];
-  var STEP_DATE = { adv_req: "advReq", adv_rcv: "advRcv", submitted: "submitted", approved: "approved", settled: "settled" };
+  /* ================= Payments (missions, purchasing, repairs) ================= */
+  var TSTATUS = { planned: "Planned", adv_req: "Advance requested", adv_rcv: "Advance received", done: "Done", paid: "Paid" };
+  var TORDER = ["planned", "adv_req", "adv_rcv", "done", "paid"];
+  var STEP_DATE = { adv_req: "advReq", adv_rcv: "advRcv", done: "doneDate", paid: "paidDate" };
   var PAYLBL = { advance: "Cash advance", reimburse: "Reimbursement" };
 
   var view = "tasks";
@@ -1252,8 +1311,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   var docTypes = ["Mission form", "Advance request", "Payment form", "Settlement form", "Receipts", "Other"];
   var maxUploadMb = 10, docsFolderUrl = "", openDocs = {}, docTripId = null, uploading = 0;
   var rate = 4000, claimDueDays = 7;
-  var types = ["Audit", "Site visit", "Maintenance", "Meeting", "Training", "Other"];
-  var cats = ["Fuel", "Transport", "Accommodation", "Per diem", "Meals", "Tolls & parking", "Other"];
+  var types = ["Audit", "Site visit", "Station onboarding", "Maintenance", "Meeting", "Training", "Other"];
+  var purposes = ["Mission/Trip", "Purchasing", "Repair & Maintenance", "Other"];
+  var teamList = [];
+  var cats = ["Fuel", "Transport", "Tolls & parking", "Meals", "Per diem", "Accommodation", "Items & materials", "Repair & service", "Other"];
   var tFilter = "", openExp = {};
   var editingTrip = null, tripDelArmed = false;
   var editingExp = null, expTripId = null, expDelArmed = false;
@@ -1274,41 +1335,45 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   var LINES = [
     { key: "bTransport", label: "Transportation", cats: ["Fuel", "Transport", "Tolls & parking"] },
     { key: "bMeal", label: "Meal", cats: ["Meals", "Per diem"] },
-    { key: "bAccom", label: "Accommodation", cats: ["Accommodation"] }
+    { key: "bAccom", label: "Accommodation", cats: ["Accommodation"] },
+    { key: "bOther", label: "Other", cats: ["Items & materials", "Repair & service", "Other"] }
   ];
   function lineOf(cat) {
     for (var i = 0; i < LINES.length; i++) if (LINES[i].cats.indexOf(cat) >= 0) return LINES[i].key;
-    return "other";
+    return "bOther";
   }
   function hasLines(t) { return LINES.some(function (L) { return Number(t[L.key]) > 0; }); }
   function calc(t) {
     var ex = expenses.filter(function (x) { return x.tripId === t.id; });
     var actual = r2(ex.reduce(function (s, x) { return s + (Number(x.usd) || 0); }, 0));
     var adv = t.payment === "advance" ? r2(t.advance) : 0;
-    var spentBy = { bTransport: 0, bMeal: 0, bAccom: 0, other: 0 };
+    var spentBy = { bTransport: 0, bMeal: 0, bAccom: 0, bOther: 0 };
     ex.forEach(function (x) { spentBy[lineOf(x.category)] += Number(x.usd) || 0; });
     Object.keys(spentBy).forEach(function (k) { spentBy[k] = r2(spentBy[k]); });
-    return { ex: ex, actual: actual, adv: adv, bal: r2(adv - actual), spentBy: spentBy };   // bal: + staff returns, - Finance pays staff
+    return { ex: ex, actual: actual, adv: adv, bal: r2(adv - actual), spentBy: spentBy };   // bal: + staff returns, - staff to be paid
   }
   function docsOf(t) { return docs.filter(function (d) { return d.tripId === t.id; }); }
-  function daysSinceEnd(t) {               // trip has ended but the claim is not in yet
-    if (!t.end || rank(t.status) >= rank("submitted")) return null;
+  function daysSinceEnd(t) {               // the end date has passed but it is not marked Done yet
+    if (!t.end || rank(t.status) >= rank("done")) return null;
     var d = -dayDiff(t.end);
     return d > 0 ? d : null;
   }
   function isLate(t) { var d = daysSinceEnd(t); return d !== null && d > claimDueDays; }
+  function toPay(t) {                      // what is still owed, once a payment is Done
+    var c = calc(t);
+    if (t.payment === "reimburse") return { pay: c.actual, ret: 0 };
+    return { pay: c.bal < 0 ? -c.bal : 0, ret: c.bal > 0 ? c.bal : 0 };
+  }
   function nextStep(t) {
-    if (daysSinceEnd(t) !== null && t.status !== "adv_req") return "Add all expenses, then submit the claim";
+    if (daysSinceEnd(t) !== null && t.status !== "adv_req") return "Add all expenses, then mark Done";
     switch (t.status) {
-      case "planned": return t.payment === "advance" ? "Request the cash advance" : "Travel and keep every receipt";
-      case "adv_req": return "Collect the advance from Finance";
-      case "adv_rcv": return "Travel and keep every receipt";
-      case "done": return "Add all expenses, then submit the claim";
-      case "submitted": return "Waiting for approval";
-      case "approved": var c = calc(t);
-        if (c.bal > 0) return "Return " + usd(c.bal) + " to Finance";
-        if (c.bal < 0) return "Waiting for Finance to pay " + usd(-c.bal);
-        return "Mark as settled";
+      case "planned": return t.payment === "advance" ? "Request the cash advance" : "Go ahead and keep every receipt";
+      case "adv_req": return "Collect the advance";
+      case "adv_rcv": return "Go ahead and keep every receipt";
+      case "done": var p = toPay(t);
+        if (p.pay) return "Pay staff " + usd(p.pay) + ", then mark Paid";
+        if (p.ret) return "Staff returns " + usd(p.ret) + ", then mark Paid";
+        return "Mark Paid";
       default: return "";
     }
   }
@@ -1323,6 +1388,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (j.rate) rate = Number(j.rate) || rate;
     if (j.claimDueDays) claimDueDays = Number(j.claimDueDays) || claimDueDays;
     if (Array.isArray(j.types) && j.types.length) types = j.types;
+    if (Array.isArray(j.purposes) && j.purposes.length) purposes = j.purposes;
+    if (Array.isArray(j.teams)) teamList = j.teams;
     if (Array.isArray(j.categories) && j.categories.length) cats = j.categories;
     docs = Array.isArray(j.docs) ? j.docs : [];
     if (Array.isArray(j.docTypes) && j.docTypes.length) docTypes = j.docTypes;
@@ -1336,10 +1403,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   function loadTrips() {
     if (!token) { askLogin(""); return; }
-    setSync("busy", "Loading trips…");
+    setSync("busy", "Loading payments…");
     return api({ action: "trips_list" }).then(function (j) {
       applyTrips(j); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow());
-    }).catch(function (e) { handleError(e, "Loading trips"); });
+    }).catch(function (e) { handleError(e, "Loading payments"); });
   }
   function knownTripIds() {
     return tripsLoaded ? trips.map(function (t) { return { id: t.id, purpose: t.purpose }; }) : taskTripIds;
@@ -1357,6 +1424,15 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var opt = function (n) { return '<option value="' + esc(n) + '">'; };
     $("people").innerHTML = Object.keys(names).sort().map(opt).join("");
     $("owners").innerHTML = Object.keys(owners).sort().map(opt).join("");
+    var tm = {};
+    teamList.forEach(function (x) { tm[x] = 1; });
+    people.forEach(function (p) { if (p.team) tm[p.team] = 1; });
+    trips.forEach(function (t) { if (t.team) tm[t.team] = 1; });
+    $("teamsList").innerHTML = Object.keys(tm).sort().map(opt).join("");
+  }
+  function allTeams() {
+    var tm = {}; trips.forEach(function (t) { tm[t.team || "No team"] = 1; });
+    return Object.keys(tm).sort();
   }
 
   /* ---------- view switching ---------- */
@@ -1369,9 +1445,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("viewTasks").hidden = v !== "tasks";
     $("viewTrips").hidden = v !== "trips";
     $("viewUsers").hidden = v !== "users";
+    document.body.classList.toggle("wide", v === "trips");
     $("progress").style.visibility = v === "tasks" ? "visible" : "hidden";
     if (v === "trips" && token) {
-      if (!tripsLoaded) { $("tBody").hidden = false; $("rBody").hidden = true; $("tList").innerHTML = '<div class="empty">Loading trips…</div>'; loadTrips(); }
+      if (!tripsLoaded) { $("tBody").hidden = false; $("rBody").hidden = true; $("tList").innerHTML = '<div class="empty">Loading payments…</div>'; loadTrips(); }
       else renderTrips();
     }
     if (v === "users" && token) { if (!usersLoaded) loadUsers(); else renderUsers(); }
@@ -1388,23 +1465,25 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   /* ---------- filters & render ---------- */
   function baseTrips() {        // search, type and period filters (not the tiles)
-    var q = $("tq").value.trim().toLowerCase(), ty = $("tType").value, per = $("tPeriod").value;
+    var q = $("tq").value.trim().toLowerCase(), ty = $("tType").value, per = $("tPeriod").value, pu = $("tPurpose").value, tm = $("tTeam").value;
     return trips.filter(function (t) {
       if (ty && t.type !== ty) return false;
+      if (pu && t.purposeType !== pu) return false;
+      if (tm && (t.team || "No team") !== tm) return false;
       if (per) {
         var d = t.start || t.end || "";
         if (per.indexOf("y:") === 0 ? d.slice(0, 4) !== per.slice(2) : quarterOf(d) !== per.slice(2)) return false;
       }
-      if (q && [t.id, t.purpose, t.destination, t.travellers, t.notes, t.type].join(" ").toLowerCase().indexOf(q) < 0) return false;
+      if (q && [t.id, t.purpose, t.destination, t.travellers, t.notes, t.type, t.purposeType, t.team].join(" ").toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
   }
   function tileMatch(t, f) {
-    if (f === "open") return t.status !== "settled";
+    if (f === "open") return t.status !== "paid";
     if (f === "advance") return t.payment === "advance" && (t.status === "planned" || t.status === "adv_req");
     if (f === "claimdue") return daysSinceEnd(t) !== null;
-    if (f === "payment") return t.status === "submitted" || t.status === "approved";
-    if (f === "settled") return t.status === "settled";
+    if (f === "payment") return t.status === "done";
+    if (f === "settled") return t.status === "paid";
     return true;
   }
 
@@ -1430,16 +1509,16 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function tripCard(t) {
     var c = calc(t), late = isLate(t), since = daysSinceEnd(t), seeExp = can("expenses", "v");
-    var opts = TORDER.filter(function (s) { return (t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv")) && (can("trips", "a") || rank(s) < rank("approved") || s === t.status); })
+    var opts = TORDER.filter(function (s) { return t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv") || s === t.status; })
       .map(function (s) { return '<option value="' + s + '"' + (t.status === s ? " selected" : "") + ">" + TSTATUS[s] + "</option>"; }).join("");
     var dates = t.start ? fmtDate(t.start) + (t.end && t.end !== t.start ? " – " + fmtDate(t.end) : "") : "No dates";
-    var balCell;
-    if (t.payment === "reimburse") balCell = '<div class="' + (c.actual > 0 ? "neg" : "") + '">Finance pays staff<b>' + usd(c.actual) + "</b></div>";
+    var balCell, p = toPay(t);
+    if (t.status === "paid") balCell = "<div>Paid" + (t.paidDate ? " " + esc(fmtDate(t.paidDate)) : "") + "<b>" + usd(t.payment === "reimburse" ? c.actual : Math.abs(c.bal)) + "</b></div>";
+    else if (t.payment === "reimburse") balCell = '<div class="' + (c.actual > 0 ? "neg" : "") + '">To pay staff<b>' + usd(c.actual) + "</b></div>";
     else if (c.bal > 0 && rank(t.status) < rank("done")) balCell = "<div>Advance not yet spent<b>" + usd(c.bal) + "</b></div>";
-    else if (c.bal > 0) balCell = '<div class="pos">Staff returns<b>' + usd(c.bal) + "</b></div>";
-    else if (c.bal < 0) balCell = '<div class="neg">Finance pays staff<b>' + usd(-c.bal) + "</b></div>";
+    else if (p.ret) balCell = '<div class="pos">Staff returns<b>' + usd(p.ret) + "</b></div>";
+    else if (p.pay) balCell = '<div class="neg">To pay staff<b>' + usd(p.pay) + "</b></div>";
     else balCell = "<div>Balance<b>" + usd(0) + "</b></div>";
-    if (t.status === "settled") balCell = "<div>Settled" + (t.settled ? " " + esc(fmtDate(t.settled)) : "") + "<b>" + usd(Math.abs(t.payment === "reimburse" ? c.actual : c.bal)) + "</b></div>";
     var over = t.budget > 0 && c.actual > t.budget;
     var dl = docsOf(t), dOpen = !!openDocs[t.id];
     var blines = "";
@@ -1448,7 +1527,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
         var b = Number(t[L.key]) || 0, s = c.spentBy[L.key];
         if (!b && !s) return "";
         return '<span class="' + (b && s > b ? "over" : "") + '">' + L.label + ": <b>" + usd(s) + "</b>" + (b ? " of " + usd(b) : " (no budget)") + "</span>";
-      }).join("") + (c.spentBy.other ? "<span>Other: <b>" + usd(c.spentBy.other) + "</b></span>" : "") + "</div>";
+      }).join("") + "</div>";
     }
     var linked = tasks.filter(function (k) { return (k.tripId || "") === t.id; }).length;
     var open = !!openExp[t.id];
@@ -1461,21 +1540,20 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     }).join("");
     return '<article class="trip' + (late ? " late" : "") + '" data-s="' + esc(t.status) + '" data-id="' + esc(t.id) + '">' +
       '<div class="trip-top"><div>' +
-        '<div class="tid">' + esc(t.id) + " · " + esc(t.type) + "</div>" +
+        '<div class="tid">' + esc(t.id) + ' <span class="pill pp">' + esc(t.purposeType || "Mission/Trip") + "</span> " + esc(t.type) + (t.team ? " · " + esc(t.team) : "") + "</div>" +
         '<div class="title">' + esc(t.purpose) + "</div>" +
         '<div class="meta"><span class="pill st-' + esc(t.status) + '">' + esc(TSTATUS[t.status] || t.status) + "</span>" +
-          (t.status === "settled" ? '<span class="pill lock" title="Settled trips are locked. An Admin can reopen it.">🔒 Locked</span>' : "") +
-          (late ? '<span class="pill late">Claim overdue ' + since + " days</span>" : (since !== null ? '<span class="pill soon">Trip ended ' + since + (since === 1 ? " day" : " days") + " ago</span>" : "")) +
+          (t.status === "paid" ? '<span class="pill lock" title="Paid payments are locked. An Admin can reopen it.">🔒 Locked</span>' : "") +
+          (late ? '<span class="pill late">Not marked Done ' + since + " days after end</span>" : (since !== null ? '<span class="pill soon">Ended ' + since + (since === 1 ? " day" : " days") + " ago</span>" : "")) +
           "<span>" + esc(dates) + "</span>" +
           (t.destination ? "<span>" + esc(t.destination) + "</span>" : "") +
           (t.travellers ? "<span>" + esc(t.travellers) + "</span>" : "") +
           "<span>" + esc(PAYLBL[t.payment] || "") + "</span></div>" +
-        (t.status !== "settled" ? '<div class="next meta">Next: <strong>' + esc(nextStep(t)) + "</strong></div>" : "") +
+        (t.status !== "paid" ? '<div class="next meta">Next: <strong>' + esc(nextStep(t)) + "</strong></div>" : "") +
       "</div>" +
-      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '"' + (t.canEdit || t.canApprove ? "" : " disabled") + ">" + opts + "</select>" +
+      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '"' + (t.canEdit ? "" : " disabled") + ">" + opts + "</select>" +
         (t.canEdit ? '<button class="btn ghost small" type="button" data-act="tedit">Edit</button>'
-          : t.canReopen ? '<button class="btn ghost small" type="button" data-act="treopen" title="Sets the trip back to Approved so it can be changed">Reopen</button>'
-          : t.canApprove ? '<span class="ro-note">Approve with the status</span>'
+          : t.canReopen ? '<button class="btn ghost small" type="button" data-act="treopen" title="Sets it back to Done so it can be changed">Reopen</button>'
           : '<span class="ro-note">View only</span>') + "</div></div>" +
       '<div class="nums">' +
         "<div>Budget<b>" + (t.budget ? usd(t.budget) : "–") + "</b></div>" +
@@ -1495,7 +1573,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       '<div class="exp"' + (open && seeExp ? "" : " hidden") + ">" +
         (c.ex.length ? '<div class="wrapx"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th class="n">Amount</th><th class="n">USD</th><th>Receipt</th><th></th></tr></thead><tbody>' +
           rows + '</tbody><tfoot><tr><td colspan="5">Total</td><td class="n">' + usd(c.actual) + '</td><td colspan="2"></td></tr></tfoot></table></div>'
-          : '<div class="empty">No expenses yet. Select Add expense for each cost, with a link to the receipt photo.</div>') +
+          : '<div class="empty">No expenses yet. Select Add expense for each cost, with a link to the receipt photo. The money figures and the dashboard come from these lines.</div>') +
       "</div>" +
       '<div class="docs"' + (dOpen && seeExp ? "" : " hidden") + ">" +
         (dl.length ? '<div class="doclist">' + dl.map(function (d) {
@@ -1504,9 +1582,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(d.name || d.type) + "</a>" : esc(d.name)) +
             (d.note ? '<span class="hint" style="margin-left:0">' + esc(d.note) + "</span>" : "") +
             '<span class="hint">' + esc(d.addedAt ? fmtStamp(d.addedAt) : "Saving…") + "</span>" +
-            (d.id.indexOf("tmp") === 0 || !t.canExp ? "" : '<button class="btn ghost small" type="button" data-act="ddel" data-d="' + esc(d.id) + '" title="Removes it from this trip. The file stays in Google Drive.">Remove</button>') +
+            (d.id.indexOf("tmp") === 0 || !t.canExp ? "" : '<button class="btn ghost small" type="button" data-act="ddel" data-d="' + esc(d.id) + '" title="Removes it from this payment. The file stays in Google Drive.">Remove</button>') +
             "</div>";
-        }).join("") + "</div>" : '<div class="rep-none">No documents yet. Add the mission form, advance or payment forms, and the settlement form.</div>') +
+        }).join("") + "</div>" : '<div class="rep-none">No documents yet. Add the mission or request form, quotations, invoices and receipts.</div>') +
         '<div class="ctl" style="justify-content:flex-start">' + (t.canExp ? '<button class="btn small" type="button" data-act="dadd">Add document</button>' : "") +
           (docsFolderUrl ? '<a class="hint" href="' + esc(docsFolderUrl) + '" target="_blank" rel="noopener">Open forms folder in Drive</a>' : "") + "</div>" +
       "</div></article>";
@@ -1514,6 +1592,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function renderTrips() {
     fillSelect($("tType"), types, "All types");
+    fillSelect($("tPurpose"), purposes, "All purposes");
+    fillSelect($("tTeam"), allTeams(), "All teams");
     fillSelect($("tPeriod"), periodOptions(), "All dates");
     var base = baseTrips();
     $("tnOpen").textContent = base.filter(function (t) { return tileMatch(t, "open"); }).length;
@@ -1523,46 +1603,180 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("tnSettled").textContent = base.filter(function (t) { return tileMatch(t, "settled"); }).length;
     document.querySelectorAll(".tile[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.t === tFilter ? "true" : "false"); });
 
-    var spent = 0, out = 0, owe = 0, ret = 0;
+    var spent = 0, out = 0, owe = 0, ret = 0, budget = 0;
     base.forEach(function (t) {
       var c = calc(t), k = rank(t.status);
-      spent += c.actual;
-      if (t.status === "settled") return;
+      spent += c.actual; budget += Number(t.budget) || 0;
+      if (t.status === "paid") return;
       if (t.payment === "advance" && k >= rank("adv_rcv")) out += c.adv;
-      if (k >= rank("done")) { if (c.bal < 0) owe += -c.bal; else ret += c.bal; }
+      if (t.status === "done") { var p = toPay(t); owe += p.pay; ret += p.ret; }
     });
+    var remain = r2(budget - spent);
+    $("mBudget").textContent = usd(budget); $("mRemain").textContent = usd(remain);
+    $("mRemain").style.color = remain < 0 ? "var(--crit)" : "";
     $("mSpent").textContent = usd(spent); $("mOut").textContent = usd(out);
     $("mOwe").textContent = usd(owe); $("mRet").textContent = usd(ret);
+    renderDash(base);
     var per = $("tPeriod");
     $("mSpentLbl").textContent = "Spent, " + (per.value ? per.options[per.selectedIndex].text.replace(" (this quarter)", "") : "all dates");
 
     var list = $("tList");
-    if (!tripsLoaded) { list.innerHTML = '<div class="empty">Loading trips…</div>'; $("tCount").textContent = ""; return; }
+    if (!tripsLoaded) { list.innerHTML = '<div class="empty">Loading payments…</div>'; $("tCount").textContent = ""; return; }
     var v = base.filter(function (t) { return !tFilter || tileMatch(t, tFilter); });
     v.sort(function (a, b) {
-      var sa = a.status === "settled" ? 1 : 0, sb = b.status === "settled" ? 1 : 0;
-      if (sa !== sb) return sa - sb;                          // settled trips sink to the bottom
+      var sa = a.status === "paid" ? 1 : 0, sb = b.status === "paid" ? 1 : 0;
+      if (sa !== sb) return sa - sb;                          // paid ones sink to the bottom
       var la = isLate(a) ? 0 : 1, lb = isLate(b) ? 0 : 1;
-      if (la !== lb) return la - lb;                          // overdue claims first
+      if (la !== lb) return la - lb;                          // overdue first
       return (b.start || "") < (a.start || "") ? -1 : (b.start || "") > (a.start || "") ? 1 : 0;   // newest first
     });
-    $("tCount").textContent = trips.length ? "Showing " + v.length + " of " + trips.length + (trips.length === 1 ? " trip" : " trips") : "";
-    if (!trips.length) { list.innerHTML = '<div class="empty">No trips yet. Select New trip to add your first one.</div>'; return; }
-    if (!v.length) { list.innerHTML = '<div class="empty">No trips match these filters. Select Show all to reset.</div>'; return; }
+    $("tCount").textContent = trips.length ? "Showing " + v.length + " of " + trips.length + (trips.length === 1 ? " payment" : " payments") : "";
+    if (!trips.length) { list.innerHTML = '<div class="empty">No payments yet. Select New payment to add your first one.</div>'; return; }
+    if (!v.length) { list.innerHTML = '<div class="empty">Nothing matches these filters. Select Show all to reset.</div>'; return; }
     list.innerHTML = v.map(tripCard).join("");
   }
+
+  /* ---------- dashboard ---------- */
+  var dashOn = true;
+  try { dashOn = localStorage.getItem("tt-dash") !== "0"; } catch (e) {}
+  var DASH_GROUPS = [["purposeType", "By purpose"], ["type", "By mission type"], ["payment", "By payment type"], ["team", "By team"]];
+  var TEAM_COLORS = ["#1f2a44", "#e96500", "#0b6e75", "#7a5ab8", "#2e7d32", "#b3362b", "#8a8f98", "#c48a00"];
+  function groupVal(t, k) {
+    if (k === "payment") return PAYLBL[t.payment] || "Other";
+    if (k === "team") return t.team || "No team";
+    if (k === "purposeType") return t.purposeType || "Mission/Trip";
+    return t[k] || "Other";
+  }
+  function pct(v, max) { return max > 0 ? Math.max(0, Math.min(100, Math.round(v / max * 1000) / 10)) : 0; }
+  function dashGroup(base, g) {
+    var m = {};
+    base.forEach(function (t) {
+      var k = groupVal(t, g[0]), c = calc(t);
+      if (!m[k]) m[k] = { b: 0, s: 0, n: 0 };
+      m[k].b += Number(t.budget) || 0; m[k].s += c.actual; m[k].n++;
+    });
+    var rows = Object.keys(m).map(function (k) { return { k: k, b: r2(m[k].b), s: r2(m[k].s), n: m[k].n }; })
+      .sort(function (a, b) { return (b.s - a.s) || (b.b - a.b) || (a.k < b.k ? -1 : 1); });
+    var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.b, r.s); }).concat([1]));
+    return '<div class="dcard"><h3>' + g[1] + "</h3>" + (rows.length ? rows.map(function (r) {
+      var rem = r2(r.b - r.s), over = r.b > 0 && rem < 0;
+      return '<div class="drow"><div class="dlab"><span>' + esc(r.k) + ' <span class="hint">(' + r.n + ")</span></span>" +
+        '<span class="dnum">' + usd(r.s) + (r.b ? " of " + usd(r.b) : " · no budget") + "</span></div>" +
+        '<div class="dbar" role="img" aria-label="' + esc(r.k + ": spent " + usd(r.s) + (r.b ? " of " + usd(r.b) : "")) + '">' +
+          '<span class="db-b" style="width:' + pct(r.b, max) + '%"></span><span class="db-s' + (over ? " over" : "") + '" style="width:' + pct(r.s, max) + '%"></span></div>' +
+        '<div class="dsub">' + (r.b ? (over ? '<span class="neg">Over budget by ' + usd(-rem) + "</span>" : "Remaining " + usd(rem) + " (" + Math.round(r.s / r.b * 100) + "% used)") : "") + "</div></div>";
+    }).join("") : '<div class="hint">Nothing in these filters.</div>') + "</div>";
+  }
+  function monthKeys() {
+    var now = todayStr(), y = Number(now.slice(0, 4)), m = Number(now.slice(5, 7)), out = [];
+    for (var i = 5; i >= 0; i--) { var mm = m - i, yy = y; while (mm < 1) { mm += 12; yy--; } out.push(yy + "-" + pad2(mm)); }
+    return out;
+  }
+  var LINE_COLORS = { bTransport: "#1f2a44", bMeal: "#e96500", bAccom: "#0b6e75", bOther: "#7a5ab8" };
+  var PAY_COLORS = { "Cash advance": "#1f2a44", "Reimbursement": "#e96500" };
+  var monthBy = "team";
+  function teamColor(name) { var i = allTeams().indexOf(name); return TEAM_COLORS[(i < 0 ? 0 : i) % TEAM_COLORS.length]; }
+  function baseExpenses(base) {
+    var ids = {}; base.forEach(function (t) { ids[t.id] = t; });
+    return expenses.filter(function (x) { return ids[x.tripId]; }).map(function (x) { return { x: x, t: ids[x.tripId] }; });
+  }
+  // Donut chart: items [{k, v, color}] → share of the total.
+  function pieCard(title, items, emptyText) {
+    items = items.filter(function (i) { return i.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    var tot = r2(items.reduce(function (s, i) { return s + i.v; }, 0));
+    var head = '<div class="dcard"><h3>' + title + "</h3>";
+    if (!tot) return head + '<div class="hint">' + emptyText + "</div></div>";
+    var R = 52, C = 2 * Math.PI * R, off = 0, svg = '<svg viewBox="0 0 132 132" role="img" aria-label="' + esc(title) + '">' +
+      '<circle cx="66" cy="66" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="22" />';
+    items.forEach(function (i) {
+      var len = i.v / tot * C;
+      svg += '<circle cx="66" cy="66" r="' + R + '" fill="none" stroke="' + i.color + '" stroke-width="22" stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) +
+        '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 66 66)"><title>' + esc(i.k + ": " + usd(i.v) + " (" + Math.round(i.v / tot * 100) + "%)") + "</title></circle>";
+      off += len;
+    });
+    svg += '<text class="ptot" x="66" y="66" text-anchor="middle">' + usd(tot).replace(".00", "") + '</text><text class="psub" x="66" y="80" text-anchor="middle">spent</text></svg>';
+    var list = '<ul class="plist">' + items.map(function (i) {
+      var pc = i.v / tot * 100;
+      return '<li><i style="background:' + i.color + '"></i><span class="k">' + esc(i.k) + '<span class="pc">' + usd(i.v) + "</span></span><b>" + (pc >= 10 ? Math.round(pc) : Math.round(pc * 10) / 10) + "%</b></li>";
+    }).join("") + "</ul>";
+    return head + '<div class="pie">' + svg + list + "</div></div>";
+  }
+  function monthlyChart(base) {
+    var keyFn = monthBy === "team" ? function (t) { return t.team || "No team"; } : function (t) { return PAYLBL[t.payment] || "Other"; };
+    var colorFn = monthBy === "team" ? teamColor : function (g) { return PAY_COLORS[g] || "#8a8f98"; };
+    var months = monthKeys(), data = {}, set = {};
+    months.forEach(function (k) { data[k] = {}; });
+    baseExpenses(base).forEach(function (e) {
+      var k = (e.x.date || "").slice(0, 7);
+      if (!data[k]) return;
+      var g = keyFn(e.t); set[g] = 1;
+      data[k][g] = (data[k][g] || 0) + (Number(e.x.usd) || 0);
+    });
+    var groups = Object.keys(set).sort();
+    var head = '<div class="dcard span2 dchart"><div class="dhead"><h3>Monthly spending <span class="hint">(last 6 months)</span></h3>' +
+      '<select id="dMonthBy" aria-label="Group monthly spending by"><option value="team"' + (monthBy === "team" ? " selected" : "") + '>By team</option>' +
+      '<option value="payment"' + (monthBy === "payment" ? " selected" : "") + ">By payment type</option></select></div>";
+    if (!groups.length) return head + '<div class="hint">No expenses dated in the last 6 months.</div></div>';
+    var totals = months.map(function (k) { return groups.reduce(function (s, g) { return s + (data[k][g] || 0); }, 0); });
+    var max = Math.max.apply(null, totals.concat([1]));
+    var step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
+    if (top / step < 3) { step = step / 2; top = Math.ceil(max / step) * step; }
+    var W = 640, H = 190, L = 50, B = 24, T = 16, R = 8, ch = H - B - T, cw = (W - L - R) / months.length, bw = Math.min(54, cw * 0.58);
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Monthly spending">';
+    for (var v = 0; v <= top + 1e-9; v += step) {
+      var y = T + ch - v / top * ch;
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" />' +
+        '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">$' + Math.round(v).toLocaleString() + "</text>";
+    }
+    months.forEach(function (k, i) {
+      var x = L + i * cw + (cw - bw) / 2, yb = T + ch;
+      groups.forEach(function (g) {
+        var val = data[k][g] || 0; if (!val) return;
+        var h = val / top * ch; yb -= h;
+        svg += '<rect x="' + x + '" y="' + yb + '" width="' + bw + '" height="' + Math.max(h, 1) + '" fill="' + colorFn(g) + '"><title>' +
+          esc(g + ", " + MONTHS[Number(k.slice(5, 7)) - 1] + " " + k.slice(0, 4) + ": " + usd(val)) + "</title></rect>";
+      });
+      if (totals[i]) svg += '<text class="tot" x="' + (x + bw / 2) + '" y="' + (yb - 4) + '" text-anchor="middle">' + usd(totals[i]).replace(".00", "") + "</text>";
+      svg += '<text x="' + (L + i * cw + cw / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + MONTHS[Number(k.slice(5, 7)) - 1] + " " + k.slice(2, 4) + "</text>";
+    });
+    svg += "</svg>";
+    var legend = '<div class="dlegend">' + groups.map(function (g) { return '<span><i style="background:' + colorFn(g) + '"></i>' + esc(g) + "</span>"; }).join("") + "</div>";
+    return head + svg + legend + "</div>";
+  }
+  function renderDash(base) {
+    $("dBody").hidden = !dashOn; $("dHint").hidden = !dashOn;
+    $("dToggle").textContent = dashOn ? "Hide" : "Show";
+    if (!dashOn || !tripsLoaded) return;
+    var ex = baseExpenses(base);
+    var byLine = LINES.map(function (L) {
+      return { k: L.label, color: LINE_COLORS[L.key], v: r2(ex.filter(function (e) { return lineOf(e.x.category) === L.key; }).reduce(function (s, e) { return s + (Number(e.x.usd) || 0); }, 0)) };
+    });
+    var tm = {};
+    ex.forEach(function (e) { var k = e.t.team || "No team"; tm[k] = (tm[k] || 0) + (Number(e.x.usd) || 0); });
+    var byTeam = Object.keys(tm).map(function (k) { return { k: k, v: r2(tm[k]), color: teamColor(k) }; });
+    $("dBody").innerHTML = '<div class="dgrid">' + DASH_GROUPS.map(function (g) { return dashGroup(base, g); }).join("") +
+      pieCard("Spent by budget line", byLine, "No expenses in these filters yet.") +
+      pieCard("Share of spending by team", byTeam, "No expenses in these filters yet.") +
+      monthlyChart(base) + "</div>";
+    $("dMonthBy").addEventListener("change", function (e) { monthBy = e.target.value; renderDash(baseTrips()); });
+  }
+  $("dToggle").addEventListener("click", function () {
+    dashOn = !dashOn;
+    try { localStorage.setItem("tt-dash", dashOn ? "1" : "0"); } catch (e) {}
+    renderTrips();
+  });
 
   document.querySelectorAll(".tile[data-t]").forEach(function (b) {
     b.addEventListener("click", function () { tFilter = tFilter === b.dataset.t ? "" : b.dataset.t; renderTrips(); });
   });
-  ["tq", "tType", "tPeriod"].forEach(function (id) { $(id).addEventListener("input", renderTrips); });
-  $("tClear").addEventListener("click", function () { tFilter = ""; $("tq").value = ""; $("tType").value = ""; $("tPeriod").value = ""; renderTrips(); });
+  ["tq", "tType", "tPeriod", "tPurpose", "tTeam"].forEach(function (id) { $(id).addEventListener("input", renderTrips); });
+  $("tClear").addEventListener("click", function () { tFilter = ""; ["tq", "tType", "tPeriod", "tPurpose", "tTeam"].forEach(function (id) { $(id).value = ""; }); renderTrips(); });
 
   /* ---------- saving ---------- */
   function nextTripId(year) {
     var max = 0;
-    trips.forEach(function (t) { var m = /^TR-(\d{4})-(\d+)$/.exec(t.id); if (m && Number(m[1]) === year) max = Math.max(max, Number(m[2])); });
-    return "TR-" + year + "-" + String(max + 1).padStart(3, "0");
+    trips.forEach(function (t) { var m = /^PY-(\d{4})-(\d+)$/.exec(t.id); if (m && Number(m[1]) === year) max = Math.max(max, Number(m[2])); });
+    return "PY-" + year + "-" + String(max + 1).padStart(3, "0");
   }
   function putTrip(t, isNew) {
     var i = trips.findIndex(function (x) { return x.id === t.id; });
@@ -1575,6 +1789,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (t.status === s) return;
     var n = Object.assign({}, t, { status: s, updatedAt: Date.now() });
     if (STEP_DATE[s] && !n[STEP_DATE[s]]) n[STEP_DATE[s]] = todayStr();
+    if (s === "done" && !n.doneDate) n.doneDate = todayStr();
+    if (s === "paid") { n.markedBy = n.markedBy || (me ? me.name : ""); n.canEdit = false; n.canExp = false; n.canReopen = isAdmin(); }
+    else { n.paidDate = ""; n.markedBy = ""; }
     putTrip(n, false);
   }
 
@@ -1585,7 +1802,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   $("tList").addEventListener("change", function (e) {
     var t = findTrip(e.target); if (!t) return;
-    if (e.target.dataset.act === "tstatus" && (t.canEdit || t.canApprove)) setTripStatus(t, e.target.value);
+    if (e.target.dataset.act === "tstatus" && t.canEdit) setTripStatus(t, e.target.value);
   });
   $("tList").addEventListener("click", function (e) {
     var act = e.target.dataset && e.target.dataset.act; if (!act) return;
@@ -1606,8 +1823,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function reopenTrip(t, btn) {
     if (!t.canReopen) return;
     if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Confirm reopen"; btn.className = "btn danger small"; return; }
-    var n = Object.assign({}, t, { status: "approved", settled: "", canEdit: can("trips", "e"), canApprove: true,
-      canExp: can("trips", "e") && can("expenses", "e"), canReopen: false, updatedAt: Date.now() });
+    var n = Object.assign({}, t, { status: "done", paidDate: "", markedBy: "", canEdit: true,
+      canExp: true, canReopen: false, updatedAt: Date.now() });
     trips[trips.findIndex(function (x) { return x.id === t.id; })] = n;
     renderTrips();
     send({ action: "trip_reopen", id: t.id }, true);
@@ -1618,17 +1835,20 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var adv = $("trPayment").value === "advance";
     ["trAdvWrap", "trAdvReqWrap", "trAdvRcvWrap"].forEach(function (id) { $(id).hidden = !adv; });
     var cur = $("trStatus").value;
-    fillSelect($("trStatus"), TORDER.filter(function (s) { return (adv || (s !== "adv_req" && s !== "adv_rcv")) && (can("trips", "a") || rank(s) < rank("approved")); })
+    fillSelect($("trStatus"), TORDER.filter(function (s) { return adv || (s !== "adv_req" && s !== "adv_rcv"); })
       .map(function (s) { return [s, TSTATUS[s]]; }));
     if (!adv && (cur === "adv_req" || cur === "adv_rcv")) $("trStatus").value = "planned";
   }
-  var DATE_FIELD = { advReq: "trAdvReq", advRcv: "trAdvRcv", submitted: "trSubmitted", approved: "trApproved", settled: "trSettled" };
+  var DATE_FIELD = { advReq: "trAdvReq", advRcv: "trAdvRcv", doneDate: "trDone", paidDate: "trPaid" };
   function openTripDlg(t) {
     editingTrip = t ? t.id : null; tripDelArmed = false;
     fillSelect($("trType"), types);
-    $("trTitle").textContent = t ? "Edit trip " + t.id : "New trip";
+    fillSelect($("trPurposeType"), purposes);
+    $("trTitle").textContent = t ? "Edit payment " + t.id : "New payment";
     $("trPurpose").value = t ? t.purpose : "";
+    $("trPurposeType").value = t ? (t.purposeType || "Mission/Trip") : "Mission/Trip";
     $("trType").value = t ? t.type : "Audit";
+    $("trTeam").value = t ? (t.team || "") : (me && me.team ? me.team : "");
     $("trPayment").value = t ? t.payment : "advance";
     $("trDest").value = t ? t.destination : "";
     $("trTravellers").value = t ? t.travellers : (me ? me.name : "");
@@ -1636,18 +1856,18 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("trBT").value = t && t.bTransport ? t.bTransport : "";
     $("trBM").value = t && t.bMeal ? t.bMeal : "";
     $("trBA").value = t && t.bAccom ? t.bAccom : "";
+    $("trBO").value = t && t.bOther ? t.bOther : "";
     legacyBudget = t && !hasLines(t) ? (Number(t.budget) || 0) : 0;   // older trips saved with a single total
     budgetTotal();
     $("trAdvance").value = t && t.advance ? t.advance : "";
     syncTripForm();
     $("trStatus").value = t ? t.status : "planned";
     Object.keys(DATE_FIELD).forEach(function (k) { $(DATE_FIELD[k]).value = t ? (t[k] || "") : ""; });
-    $("trApprovedBy").value = t ? t.approvedBy : "";
+    $("trMarkedBy").value = t ? (t.markedBy || "") : "";
     $("trNotes").value = t ? t.notes : "";
     $("trStamp").textContent = t && t.createdAt ? "Created " + fmtStamp(t.createdAt) + (t.createdByName ? " by " + t.createdByName : "") +
       (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) + (t.updatedByName ? " by " + t.updatedByName : "") : "") : "";
-    ["trApproved", "trSettled", "trApprovedBy"].forEach(function (id) { $(id).disabled = !can("trips", "a"); $(id).title = can("trips", "a") ? "" : "Filled in by an approver"; });
-    $("trDelete").hidden = !t || !t.canDelete; $("trDelete").textContent = "Delete trip"; $("trDelete").className = "btn ghost";
+    $("trDelete").hidden = !t || !t.canDelete; $("trDelete").textContent = "Delete payment"; $("trDelete").className = "btn ghost";
     openDlg($("tripDlg")); $("trPurpose").focus();
   }
   $("trPayment").addEventListener("change", syncTripForm);
@@ -1659,7 +1879,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   $("trDelete").addEventListener("click", function () {
     var id = editingTrip; if (!id) return;
     if (expenses.some(function (x) { return x.tripId === id; })) {
-      $("trStamp").textContent = "This trip still has expenses. Delete its expenses first, then delete the trip.";
+      $("trStamp").textContent = "This payment still has expenses. Delete its expenses first, then delete the payment.";
       return;
     }
     if (!tripDelArmed) { tripDelArmed = true; $("trDelete").textContent = "Confirm delete"; $("trDelete").className = "btn danger"; return; }
@@ -1679,17 +1899,21 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var t = {
       id: old ? old.id : nextTripId(start ? Number(start.slice(0, 4)) : new Date().getFullYear()),
       purpose: purpose, type: $("trType").value, payment: $("trPayment").value,
+      purposeType: $("trPurposeType").value, team: $("trTeam").value.trim(), bOther: r2($("trBO").value),
       destination: $("trDest").value.trim(), travellers: $("trTravellers").value.trim(),
       start: start, end: end, advance: adv ? r2($("trAdvance").value) : 0,
       bTransport: r2($("trBT").value), bMeal: r2($("trBM").value), bAccom: r2($("trBA").value), budget: budgetTotal(),
-      status: $("trStatus").value, approvedBy: $("trApprovedBy").value.trim(), notes: $("trNotes").value.trim(),
+      status: $("trStatus").value, markedBy: $("trMarkedBy").value.trim(), notes: $("trNotes").value.trim(),
       createdAt: old ? old.createdAt : now, updatedAt: now,
       canEdit: true, canDelete: old ? !!old.canDelete : true, createdBy: old ? old.createdBy : me.username,
-      canApprove: can("trips", "a"), canExp: can("expenses", "e"),
+      canExp: can("expenses", "e"),
       createdByName: old ? old.createdByName : me.name, updatedByName: me.name
     };
     Object.keys(DATE_FIELD).forEach(function (k) { t[k] = $(DATE_FIELD[k]).value; });
     if (!adv) { t.advReq = ""; t.advRcv = ""; }
+    if (rank(t.status) >= rank("done") && !t.doneDate) t.doneDate = todayStr();
+    if (t.status === "paid") { if (!t.paidDate) t.paidDate = todayStr(); if (!t.markedBy) t.markedBy = me.name; t.canEdit = false; t.canExp = false; t.canReopen = isAdmin(); }
+    else { t.paidDate = ""; t.markedBy = ""; }
     shutDlg($("tripDlg")); editingTrip = null;
     putTrip(t, !old);
   });
@@ -1707,7 +1931,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var t = trips.find(function (k) { return k.id === tripId; });
     $("exTitle").textContent = (x ? "Edit expense" : "Add expense") + " · " + tripId;
     $("exDate").value = x ? x.date : (t && t.start && dayDiff(t.start) <= 0 ? (t.end && dayDiff(t.end) < 0 ? t.end : todayStr()) : todayStr());
-    $("exCat").value = x ? x.category : "Fuel";
+    $("exCat").value = x ? x.category : (t && t.purposeType === "Purchasing" ? "Items & materials" : t && t.purposeType === "Repair & Maintenance" ? "Repair & service" : t && t.purposeType === "Other" ? "Other" : "Fuel");
     $("exDesc").value = x ? x.description : "";
     $("exAmount").value = x ? x.amount : "";
     $("exCur").value = x ? x.currency : "USD";
@@ -1755,13 +1979,13 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   /* ---------- budget total in the trip dialog ---------- */
   var legacyBudget = 0;
   function budgetTotal() {
-    var parts = ["trBT", "trBM", "trBA"].map(function (id) { return r2($(id).value); });
-    var sum = r2(parts[0] + parts[1] + parts[2]);
+    var parts = ["trBT", "trBM", "trBA", "trBO"].map(function (id) { return r2($(id).value); });
+    var sum = r2(parts[0] + parts[1] + parts[2] + parts[3]);
     var total = sum > 0 ? sum : legacyBudget;
     $("trBudget").value = total ? usd(total) : "$0.00";
     return total;
   }
-  ["trBT", "trBM", "trBA"].forEach(function (id) { $(id).addEventListener("input", budgetTotal); });
+  ["trBT", "trBM", "trBA", "trBO"].forEach(function (id) { $(id).addEventListener("input", budgetTotal); });
 
   /* ---------- documents ---------- */
   function syncDocForm() {
@@ -1769,7 +1993,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("dcFileWrap").hidden = !up; $("dcUrlWrap").hidden = up; $("dcNameWrap").hidden = up;
     $("dcSave").textContent = up ? "Upload" : "Add link";
     $("dcHint").textContent = up
-      ? "Saved in the trip's own folder inside \"02. Trip and Payment Forms\" on Google Drive. Up to " + maxUploadMb + " MB."
+      ? "Saved in the payment's own folder inside \"02. Trip and Payment Forms\" on Google Drive. Up to " + maxUploadMb + " MB."
       : "Paste the share link of a file that is already in Google Drive.";
   }
   function openDocDlg(tripId) {
@@ -1831,18 +2055,19 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   var roleList = ["admin", "staff", "viewer"], AREA_OPS = {}, PMsrv = {}, PM = null, permDirty = false;
   var AREA_LBL = [
     ["tasks", "Tasks", "Task list; adding and changing tasks"],
-    ["trips", "Trips & Payments", "Trips, advances, claims; Approve = approve, settle, reopen"],
+    ["trips", "Payments", "Missions, purchases, repairs; marking Done and Paid"],
     ["expenses", "Expenses & documents", "Expense lines, receipts and trip forms"],
     ["reports", "Reports & export", "Expense summary, outstanding, CSV, print"],
-    ["everyone", "Everyone's items", "All people's tasks and trips, not just own"]
+    ["everyone", "Everyone's items", "All people's tasks and payments, not just own"]
   ];
-  var OPS = [["v", "View"], ["e", "Edit"], ["a", "Approve"]];
+  var OPS = [["v", "View"], ["e", "Edit"]];
 
   function applyUsers(j) {
     if (j.me) setMe(j.me);
     if (pending > 0) return;
     users = Array.isArray(j.users) ? j.users : [];
     if (Array.isArray(j.roles)) roleList = j.roles;
+    if (Array.isArray(j.teams)) { teamList = j.teams; updatePeopleLists(); }
     if (j.areas) AREA_OPS = j.areas;
     if (j.perms) { PMsrv = j.perms; if (!permDirty) PM = null; }
     usersLoaded = true;
@@ -1862,15 +2087,16 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var list = $("uList");
     if (!usersLoaded) { list.innerHTML = '<div class="empty">Loading users…</div>'; $("uCount").textContent = ""; return; }
     var q = $("uq").value.trim().toLowerCase();
-    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + (u.email || "") + " " + u.roles.join(" ")).toLowerCase().indexOf(q) >= 0; });
+    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + (u.email || "") + " " + (u.team || "") + " " + u.roles.join(" ")).toLowerCase().indexOf(q) >= 0; });
     v.sort(function (a, b) { return (a.active === b.active ? 0 : a.active ? -1 : 1) || (a.name < b.name ? -1 : 1); });
     $("uCount").textContent = "Showing " + v.length + " of " + users.length + (users.length === 1 ? " user" : " users");
     if (!v.length) { list.innerHTML = '<div class="empty">No users match this search.</div>'; return; }
-    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Recovery email</th><th>Roles</th><th>Also sees</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
+    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Team</th><th>Recovery email</th><th>Roles</th><th>Also sees</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
       v.map(function (u) {
         var adm = u.roles.indexOf("admin") >= 0;
         return '<tr data-u="' + esc(u.username) + '"' + (u.active ? "" : ' class="inactive"') + "><td><b>" + esc(u.name) + "</b>" +
           (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</td><td>" + esc(u.username) + "</td><td>" +
+          (u.team ? esc(u.team) : '<span class="hint">—</span>') + "</td><td>" +
           (u.email ? esc(u.email) : '<span class="hint">—</span>') + "</td><td>" +
           (u.roles.length ? u.roles.map(rolePill).join("") : '<span class="pill off">No role</span>') + "</td><td>" +
           (adm ? '<span class="hint">everyone</span>' : u.canSee.length ? esc(u.canSee.map(userName).join(", ")) : '<span class="hint">—</span>') + "</td><td>" +
@@ -1903,7 +2129,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var P = curPM(), roles = Object.keys(P).sort(), inUse = rolesInUse();
     if (!roles.length) { box.innerHTML = '<div class="empty">No roles yet. Add one above.</div>'; return; }
     var h = '<table class="perm"><thead><tr><th rowspan="2">Area</th>' + roles.map(function (r) {
-      return '<th colspan="3" class="c grp">' + esc(roleLbl(r)) + ' <span class="hint">· ' + (inUse[r] || 0) + (inUse[r] === 1 ? " user" : " users") + "</span> " +
+      return '<th colspan="' + OPS.length + '" class="c grp">' + esc(roleLbl(r)) + ' <span class="hint">· ' + (inUse[r] || 0) + (inUse[r] === 1 ? " user" : " users") + "</span> " +
         '<button type="button" class="xrole" data-xrole="' + esc(r) + '" title="Remove the role ' + esc(roleLbl(r)) + '">✕</button></th>';
     }).join("") + '<th rowspan="2" class="c adm">Admin</th></tr><tr>' +
       roles.map(function () { return OPS.map(function (o, i) { return '<th class="c' + (i === 0 ? " first" : "") + '">' + o[1] + "</th>"; }).join(""); }).join("") +
@@ -1983,6 +2209,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("usTitle").textContent = u ? "Edit user · " + u.username : "New user";
     $("usUser").value = u ? u.username : ""; $("usUserHint").hidden = !u;
     $("usEmail").value = u ? (u.email || "") : "";
+    $("usTeam").value = u ? (u.team || "") : "";
     $("usName").value = u ? u.name : "";
     $("usActive").checked = u ? u.active : true; $("usActive").disabled = self;
     $("usRoles").innerHTML = roleList.map(function (r) {
@@ -2042,7 +2269,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var see = Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; });
     $("usErr").textContent = ""; $("usStamp").textContent = "Saving…";
     var renamed = !isNew && uname !== editingUser;
-    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), name: name, roles: roles,
+    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), team: $("usTeam").value.trim(), name: name, roles: roles,
       active: $("usActive").checked, canSee: roles.indexOf("admin") >= 0 ? [] : see, tempPassword: isNew ? pw : "" } },
       isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in."
         : renamed ? "Username changed from " + editingUser + " to " + uname + ". Tell " + name + " to sign in with the new username (same password)." : "");
@@ -2085,13 +2312,13 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   function inP(d, p) { return !!d && d >= p.from && d <= p.to; }
   function reportData() {
-    var p = period(), ty = $("rType").value;
-    var tripOk = function (t) { return !ty || t.type === ty; };
+    var p = period(), ty = $("rType").value, pu = $("rPurpose").value, tm = $("rTeam").value;
+    var tripOk = function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No team") === tm); };
     var tripById = {}; trips.forEach(function (t) { tripById[t.id] = t; });
     var exIn = expenses.filter(function (x) { var t = tripById[x.tripId]; return t && tripOk(t) && inP(x.date, p); });
     var withEx = {}; exIn.forEach(function (x) { withEx[x.tripId] = 1; });
     var tIn = trips.filter(function (t) { return tripOk(t) && (inP(t.start, p) || withEx[t.id]); });
-    return { p: p, ty: ty, exIn: exIn, tIn: tIn, tripById: tripById };
+    return { p: p, ty: ty, pu: pu, tm: tm, exIn: exIn, tIn: tIn, tripById: tripById };
   }
   function sumBy(list, keyFn) {
     var m = {};
@@ -2114,9 +2341,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     R.exIn.forEach(function (x) { spent += Number(x.usd) || 0; });
     R.tIn.forEach(function (t) { budget += Number(t.budget) || 0; if (t.payment === "advance" && rank(t.status) >= rank("adv_rcv")) adv += Number(t.advance) || 0; });
     spent = r2(spent); budget = r2(budget); adv = r2(adv);
-    var h = repHead("Trip Expense Summary", R.p.label + (R.ty ? " · " + R.ty + " trips" : " · All trip types"));
+    var h = repHead("Payment Summary", R.p.label + (R.pu ? " · " + R.pu : " · All purposes") + (R.ty ? " · " + R.ty : "") + (R.tm ? " · " + R.tm : ""));
     h += '<div class="rep-kpis">' +
-      "<div>Trips<b>" + R.tIn.length + "</b></div>" +
+      "<div>Payments<b>" + R.tIn.length + "</b></div>" +
       "<div>Budget<b>" + usd(budget) + "</b></div>" +
       "<div>Spent<b>" + usd(spent) + "</b></div>" +
       '<div class="' + (budget - spent < 0 ? "neg" : "") + '">Remaining budget<b>' + usd(budget - spent) + "</b></div>" +
@@ -2124,7 +2351,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       "<div>Expense lines<b>" + R.exIn.length + "</b></div></div>";
 
     // budget vs spent by line
-    var bl = { bTransport: 0, bMeal: 0, bAccom: 0 }, sl = { bTransport: 0, bMeal: 0, bAccom: 0, other: 0 }, notSplit = 0;
+    var bl = { bTransport: 0, bMeal: 0, bAccom: 0, bOther: 0 }, sl = { bTransport: 0, bMeal: 0, bAccom: 0, bOther: 0 }, notSplit = 0;
     R.tIn.forEach(function (t) {
       if (hasLines(t)) LINES.forEach(function (L) { bl[L.key] += Number(t[L.key]) || 0; });
       else notSplit += Number(t.budget) || 0;
@@ -2133,20 +2360,31 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var lrows = LINES.map(function (L) {
       return "<tr>" + td(L.label + ' <span class="hint">(' + esc(L.cats.join(", ")) + ")</span>") + td(usd(bl[L.key]), "n") + td(usd(sl[L.key]), "n") + varCell(bl[L.key], sl[L.key]) + "</tr>";
     });
-    if (sl.other) lrows.push("<tr>" + td("Other") + td("–", "n") + td(usd(sl.other), "n") + td("–", "n") + "</tr>");
-    if (notSplit) lrows.push("<tr>" + td('Budget not split by line <span class="hint">(older trips)</span>') + td(usd(notSplit), "n") + td("–", "n") + td("–", "n") + "</tr>");
+    if (notSplit) lrows.push("<tr>" + td('Budget not split by line <span class="hint">(older records)</span>') + td(usd(notSplit), "n") + td("–", "n") + td("–", "n") + "</tr>");
     h += "<h3>Budget vs spent by line</h3>" + tbl([{ t: "Line" }, { t: "Budget", n: 1 }, { t: "Spent", n: 1 }, { t: "Remaining", n: 1 }], lrows,
       "<tr>" + td("Total") + td(usd(budget), "n") + td(usd(spent), "n") + varCell(budget, spent) + "</tr>");
 
-    // by trip
+    // by purpose, payment type and team
+    var grp = function (keyFn) {
+      var m = {};
+      R.tIn.forEach(function (t) { var k = keyFn(t); if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].b += Number(t.budget) || 0; m[k].n++; });
+      R.exIn.forEach(function (x) { var t = R.tripById[x.tripId]; if (!t) return; var k = keyFn(t); if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].s += Number(x.usd) || 0; });
+      return Object.keys(m).sort().map(function (k) { return "<tr>" + td(esc(k)) + td(m[k].n, "n") + td(usd(m[k].b), "n") + td(usd(m[k].s), "n") + varCell(r2(m[k].b), r2(m[k].s)) + "</tr>"; });
+    };
+    var gh = [{ t: "" }, { t: "Payments", n: 1 }, { t: "Budget", n: 1 }, { t: "Spent", n: 1 }, { t: "Remaining", n: 1 }];
+    h += "<h3>By purpose</h3>" + tbl(gh, grp(function (t) { return t.purposeType || "Mission/Trip"; }));
+    h += '<div class="two"><div><h3>By payment type</h3>' + tbl(gh, grp(function (t) { return PAYLBL[t.payment] || "Other"; })) +
+      '</div><div><h3>By team</h3>' + tbl(gh, grp(function (t) { return t.team || "No team"; })) + "</div></div>";
+
+    // by payment
     var trows = R.tIn.slice().sort(function (a, b) { return (a.start || "") < (b.start || "") ? -1 : 1; }).map(function (t) {
       var s = r2(R.exIn.filter(function (x) { return x.tripId === t.id; }).reduce(function (a, x) { return a + (Number(x.usd) || 0); }, 0));
       var dates = t.start ? fmtDate(t.start) + (t.end && t.end !== t.start ? " – " + fmtDate(t.end) : "") : "";
-      return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose) + (t.travellers ? '<br><span class="hint">' + esc(t.travellers) + "</span>" : "")) +
+      return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose) + '<br><span class="hint">' + esc((t.purposeType || "") + (t.team ? " · " + t.team : "") + (t.travellers ? " · " + t.travellers : "")) + "</span>") +
         td(esc(dates), "nowrap") + td(esc(TSTATUS[t.status] || "")) + td(t.budget ? usd(t.budget) : "–", "n") + td(usd(s), "n") + varCell(t.budget, s) + "</tr>";
     });
-    h += "<h3>By trip</h3>" + (trows.length ? tbl([{ t: "Trip" }, { t: "Purpose / travellers" }, { t: "Dates" }, { t: "Status" }, { t: "Budget", n: 1 }, { t: "Spent", n: 1 }, { t: "Remaining", n: 1 }], trows,
-      "<tr>" + td("Total", "") + td("") + td("") + td("") + td(usd(budget), "n") + td(usd(spent), "n") + varCell(budget, spent) + "</tr>") : '<div class="rep-none">No trips in this period.</div>');
+    h += "<h3>By payment</h3>" + (trows.length ? tbl([{ t: "ID" }, { t: "Title / purpose · team · people" }, { t: "Dates" }, { t: "Status" }, { t: "Budget", n: 1 }, { t: "Spent", n: 1 }, { t: "Remaining", n: 1 }], trows,
+      "<tr>" + td("Total", "") + td("") + td("") + td("") + td(usd(budget), "n") + td(usd(spent), "n") + varCell(budget, spent) + "</tr>") : '<div class="rep-none">Nothing in this period.</div>');
 
     // by category and by person
     var bc = sumBy(R.exIn, function (x) { return x.category; }), bp = sumBy(R.exIn, function (x) { return x.paidBy; });
@@ -2162,23 +2400,23 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       h += "<h3>By month</h3>" + tbl([{ t: "Month" }, { t: "Items", n: 1 }, { t: "USD", n: 1 }],
         bm.map(function (r) { return "<tr>" + td(esc(MONTHS[Number(r.k.slice(5, 7)) - 1] + " " + r.k.slice(0, 4))) + td(r.n, "n") + td(usd(r.usd), "n") + "</tr>"; }));
     }
-    h += '<div class="rep-foot">Spending counts expenses dated within the period, converted to USD when entered. A trip is listed if it starts in the period or has expenses in it. ' +
-      "Transportation = Fuel, Transport, Tolls & parking · Meal = Meals, Per diem · Accommodation = Accommodation.</div>";
+    h += '<div class="rep-foot">Spending counts expenses dated within the period, converted to USD when entered. A payment is listed if it starts in the period or has expenses in it. ' +
+      "Transportation = Fuel, Transport, Tolls & parking · Meal = Meals, Per diem · Accommodation = Accommodation · Other = Items & materials, Repair & service, Other.</div>";
     return h;
   }
 
   function outstandingHtml() {
-    var ty = $("rType").value;
-    var open = trips.filter(function (t) { return (!ty || t.type === ty) && t.status !== "settled"; });
+    var ty = $("rType").value, pu = $("rPurpose").value, tm = $("rTeam").value;
+    var open = trips.filter(function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No team") === tm) && t.status !== "paid"; });
     var since = function (d) { return d ? Math.max(0, -dayDiff(d)) : null; };
     var days = function (n, warnAt) { return n === null ? td("–", "n") : td(n + (n === 1 ? " day" : " days"), "n" + (warnAt && n > warnAt ? " neg" : "")); };
-    var h = repHead("Outstanding Trip Payments", "As of " + fmtDate(todayStr()) + (ty ? " · " + ty + " trips" : " · All trip types"));
+    var h = repHead("Outstanding Payments", "As of " + fmtDate(todayStr()) + (pu ? " · " + pu : " · All purposes") + (ty ? " · " + ty : "") + (tm ? " · " + tm : ""));
 
     var a = open.filter(function (t) { return t.payment === "advance" && t.status === "adv_req"; });
     var aT = 0;
     var aRows = a.map(function (t) { aT += Number(t.advance) || 0; return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose)) + td(esc(t.travellers)) + td(t.advReq ? esc(fmtDate(t.advReq)) : "–", "nowrap") + days(since(t.advReq), 3) + td(usd(t.advance), "n") + "</tr>"; });
 
-    var b = open.filter(function (t) { return t.payment === "advance" && rank(t.status) >= rank("adv_rcv") && rank(t.status) <= rank("approved"); });
+    var b = open.filter(function (t) { return t.payment === "advance" && rank(t.status) >= rank("adv_rcv"); });
     var bT = 0, bS = 0;
     var bRows = b.map(function (t) { var c = calc(t); bT += c.adv; bS += c.actual; return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose)) + td(esc(TSTATUS[t.status])) + td(t.advRcv ? esc(fmtDate(t.advRcv)) : "–", "nowrap") + days(since(t.advRcv)) + td(usd(c.adv), "n") + td(usd(c.actual), "n") + "</tr>"; });
 
@@ -2186,30 +2424,30 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var cS = 0;
     var cRows = c2.map(function (t) { var c = calc(t); cS += c.actual; return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose)) + td(esc(t.travellers)) + td(esc(fmtDate(t.end)), "nowrap") + days(daysSinceEnd(t), claimDueDays) + td(usd(c.actual), "n") + "</tr>"; });
 
-    var d = open.filter(function (t) { return t.status === "submitted" || t.status === "approved"; });
+    var d = open.filter(function (t) { return t.status === "done"; });
     var dPay = 0, dRet = 0;
     var dRows = d.map(function (t) {
-      var c = calc(t), pay = t.payment === "reimburse" ? c.actual : (c.bal < 0 ? -c.bal : 0), ret = t.payment === "advance" && c.bal > 0 ? c.bal : 0;
-      dPay += pay; dRet += ret;
-      return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose)) + td(esc(TSTATUS[t.status])) + td(t.submitted ? esc(fmtDate(t.submitted)) : "–", "nowrap") + days(since(t.submitted), 7) +
-        td(pay ? usd(pay) : "–", "n" + (pay ? " neg" : "")) + td(ret ? usd(ret) : "–", "n" + (ret ? " warn" : "")) + "</tr>";
+      var p = toPay(t);
+      dPay += p.pay; dRet += p.ret;
+      return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose)) + td(esc(t.team || "")) + td(t.doneDate ? esc(fmtDate(t.doneDate)) : "–", "nowrap") + days(since(t.doneDate), 7) +
+        td(p.pay ? usd(p.pay) : "–", "n" + (p.pay ? " neg" : "")) + td(p.ret ? usd(p.ret) : "–", "n" + (p.ret ? " warn" : "")) + "</tr>";
     });
 
     h += '<div class="rep-kpis">' +
       "<div>Advances requested<b>" + usd(aT) + "</b></div>" +
-      "<div>Advances not settled<b>" + usd(bT) + "</b></div>" +
-      '<div class="' + (c2.some(isLate) ? "neg" : "") + '">Claims not submitted<b>' + c2.length + "</b></div>" +
-      '<div class="neg">Finance to pay staff<b>' + usd(dPay) + "</b></div>" +
+      "<div>Advances with staff<b>" + usd(bT) + "</b></div>" +
+      '<div class="' + (c2.some(isLate) ? "neg" : "") + '">Ended, not marked Done<b>' + c2.length + "</b></div>" +
+      '<div class="neg">To pay staff<b>' + usd(dPay) + "</b></div>" +
       "<div>Staff to return<b>" + usd(dRet) + "</b></div></div>";
     var none = '<div class="rep-none">None.</div>';
-    h += "<h3>1. Advance requested, not yet received</h3>" + (aRows.length ? tbl([{ t: "Trip" }, { t: "Purpose" }, { t: "Travellers" }, { t: "Requested" }, { t: "Waiting", n: 1 }, { t: "Advance", n: 1 }], aRows,
+    h += "<h3>1. Advance requested, not yet received</h3>" + (aRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "People" }, { t: "Requested" }, { t: "Waiting", n: 1 }, { t: "Advance", n: 1 }], aRows,
       "<tr>" + td("Total") + td("") + td("") + td("") + td("") + td(usd(aT), "n") + "</tr>") : none);
-    h += "<h3>2. Advances not yet settled <small>(cash with staff)</small></h3>" + (bRows.length ? tbl([{ t: "Trip" }, { t: "Purpose" }, { t: "Status" }, { t: "Received" }, { t: "Outstanding", n: 1 }, { t: "Advance", n: 1 }, { t: "Spent", n: 1 }], bRows,
+    h += "<h3>2. Advances with staff <small>(not paid yet)</small></h3>" + (bRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "Status" }, { t: "Received" }, { t: "Outstanding", n: 1 }, { t: "Advance", n: 1 }, { t: "Spent", n: 1 }], bRows,
       "<tr>" + td("Total") + td("") + td("") + td("") + td("") + td(usd(bT), "n") + td(usd(bS), "n") + "</tr>") : none);
-    h += "<h3>3. Trips ended, claim not submitted <small>(red after " + claimDueDays + " days)</small></h3>" + (cRows.length ? tbl([{ t: "Trip" }, { t: "Purpose" }, { t: "Travellers" }, { t: "Ended" }, { t: "Since end", n: 1 }, { t: "Spent so far", n: 1 }], cRows) : none);
-    h += "<h3>4. Claims waiting for Finance</h3>" + (dRows.length ? tbl([{ t: "Trip" }, { t: "Purpose" }, { t: "Status" }, { t: "Submitted" }, { t: "Waiting", n: 1 }, { t: "Finance pays", n: 1 }, { t: "Staff returns", n: 1 }], dRows,
+    h += "<h3>3. Ended, not marked Done <small>(red after " + claimDueDays + " days)</small></h3>" + (cRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "People" }, { t: "Ended" }, { t: "Since end", n: 1 }, { t: "Spent so far", n: 1 }], cRows) : none);
+    h += "<h3>4. Done, waiting to be paid</h3>" + (dRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "Team" }, { t: "Done" }, { t: "Waiting", n: 1 }, { t: "To pay staff", n: 1 }, { t: "Staff returns", n: 1 }], dRows,
       "<tr>" + td("Total") + td("") + td("") + td("") + td("") + td(usd(dPay), "n") + td(usd(dRet), "n") + "</tr>") : none);
-    h += '<div class="rep-foot">Days are counted to today. Settled trips are not shown.</div>';
+    h += '<div class="rep-foot">Days are counted to today. Paid payments are not shown.</div>';
     return h;
   }
 
@@ -2228,6 +2466,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       }
     }
     fillSelect($("rType"), types, "All types");
+    fillSelect($("rPurpose"), purposes, "All purposes");
+    fillSelect($("rTeam"), allTeams(), "All teams");
     document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.r === rView ? "true" : "false"); });
     $("rCsvExp").hidden = $("rCsvTrips").hidden = rView === "outstanding";
     $("rHint").textContent = rView === "outstanding" ? "Shows everything still open as of today. The period does not apply." : "";
@@ -2241,7 +2481,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   $("tReportsBtn").addEventListener("click", function () { showReports(true); });
   $("rBack").addEventListener("click", function () { showReports(false); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.addEventListener("click", function () { rView = b.dataset.r; renderReport(); }); });
-  ["rKind", "rPick", "rFrom", "rTo", "rType"].forEach(function (id) { $(id).addEventListener("change", renderReport); });
+  ["rKind", "rPick", "rFrom", "rTo", "rType", "rPurpose", "rTeam"].forEach(function (id) { $(id).addEventListener("change", renderReport); });
   $("rPrint").addEventListener("click", function () { window.print(); });
 
   function csvCell(v) { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -2255,26 +2495,26 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function fileTag() { var R = period(); return R.key.replace(/[^0-9A-Za-z_-]/g, ""); }
   $("rCsvExp").addEventListener("click", function () {
     var R = reportData();
-    var rows = [["Trip ID", "Trip purpose", "Trip type", "Travellers", "Trip status", "Expense date", "Category", "Budget line", "Description", "Paid by", "Amount", "Currency", "Amount (USD)", "Receipt link"]];
+    var rows = [["ID", "Title", "Purpose", "Mission type", "Team", "People", "Status", "Expense date", "Category", "Budget line", "Description", "Paid by", "Amount", "Currency", "Amount (USD)", "Receipt link"]];
     R.exIn.slice().sort(function (a, b) { return a.tripId === b.tripId ? (a.date < b.date ? -1 : 1) : (a.tripId < b.tripId ? -1 : 1); }).forEach(function (x) {
       var t = R.tripById[x.tripId] || {}, ln = lineOf(x.category);
-      var lbl = ln === "other" ? "Other" : LINES.filter(function (L) { return L.key === ln; })[0].label;
-      rows.push([x.tripId, t.purpose, t.type, t.travellers, TSTATUS[t.status], x.date, x.category, lbl, x.description, x.paidBy, x.amount, x.currency, x.usd, x.receipt]);
+      var lbl = LINES.filter(function (L) { return L.key === ln; })[0].label;
+      rows.push([x.tripId, t.purpose, t.purposeType, t.type, t.team, t.travellers, TSTATUS[t.status], x.date, x.category, lbl, x.description, x.paidBy, x.amount, x.currency, x.usd, x.receipt]);
     });
-    downloadCsv("Trip-expenses_" + fileTag() + ".csv", rows);
+    downloadCsv("Payment-expenses_" + fileTag() + ".csv", rows);
   });
   $("rCsvTrips").addEventListener("click", function () {
     var R = reportData();
-    var rows = [["Trip ID", "Purpose", "Type", "Destination / stations", "Travellers", "Start date", "End date", "Payment", "Status",
-      "Budget – Transportation", "Budget – Meal", "Budget – Accommodation", "Budget total", "Advance", "Spent (all dates)", "Balance (+ staff returns / - Finance pays)",
-      "Advance requested", "Advance received", "Claim submitted", "Approved", "Settled", "Approved by", "Documents", "Notes"]];
+    var rows = [["ID", "Title", "Purpose", "Mission type", "Team", "Place / stations", "People", "Start date", "End date", "Payment", "Status",
+      "Budget – Transportation", "Budget – Meal", "Budget – Accommodation", "Budget – Other", "Budget total", "Advance", "Spent (all dates)", "Remaining budget",
+      "Balance (+ staff returns / - pay staff)", "Advance requested", "Advance received", "Done", "Paid", "Marked paid by", "Documents", "Notes"]];
     R.tIn.forEach(function (t) {
       var c = calc(t), bal = t.payment === "reimburse" ? -c.actual : c.bal;
-      rows.push([t.id, t.purpose, t.type, t.destination, t.travellers, t.start, t.end, PAYLBL[t.payment], TSTATUS[t.status],
-        t.bTransport || "", t.bMeal || "", t.bAccom || "", t.budget || "", c.adv, c.actual, bal,
-        t.advReq, t.advRcv, t.submitted, t.approved, t.settled, t.approvedBy, docsOf(t).length, t.notes]);
+      rows.push([t.id, t.purpose, t.purposeType, t.type, t.team, t.destination, t.travellers, t.start, t.end, PAYLBL[t.payment], TSTATUS[t.status],
+        t.bTransport || "", t.bMeal || "", t.bAccom || "", t.bOther || "", t.budget || "", c.adv, c.actual, t.budget ? r2(t.budget - c.actual) : "", bal,
+        t.advReq, t.advRcv, t.doneDate, t.paidDate, t.markedBy, docsOf(t).length, t.notes]);
     });
-    downloadCsv("Trips_" + fileTag() + ".csv", rows);
+    downloadCsv("Payments_" + fileTag() + ".csv", rows);
   });
 
   /* ---------- start ---------- */
