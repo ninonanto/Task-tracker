@@ -910,7 +910,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function signedOut(msg) {
     token = ""; me = null; lastLoginPw = "";
-    try { sessionStorage.removeItem(TOKEN_STORE); } catch (x) {}
+    try { sessionStorage.removeItem(TOKEN_STORE); sessionStorage.removeItem(LAST_STORE); } catch (x) {}
     tasks = []; trips = []; expenses = []; docs = []; users = [];
     loaded = false; tripsLoaded = false; usersLoaded = false;
     $("who").hidden = true; $("pwBtn").hidden = true; $("signOut").hidden = true; $("tabUsers").hidden = true;
@@ -950,6 +950,29 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     setSync("busy", "Loading…");
     return api({ action: "list" }).then(function (j) {
       applyServer(j); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow());
+    }).catch(function (e) { if (!loaded) { loaded = true; render(); } handleError(e, "Loading"); });
+  }
+
+  // Tasks and payments in one request. The last copy is kept for this browser tab so the page shows at once
+  // when reopened, then updates from the Sheet.
+  var LAST_STORE = "task-tracker-last";
+  function applyAll(j, fromCache) {
+    applyServer(j);
+    if (j.tripsData) applyTrips(j.tripsData);
+    if (!fromCache) { try { sessionStorage.setItem(LAST_STORE, JSON.stringify({ t: token, d: j })); } catch (x) {} }
+  }
+  function showLastCopy() {
+    try {
+      var c = JSON.parse(sessionStorage.getItem(LAST_STORE) || "null");
+      if (c && c.t === token && c.d) { applyAll(c.d, true); setSync("busy", "Updating…"); return true; }
+    } catch (x) {}
+    return false;
+  }
+  function loadAll() {
+    if (!token) { askLogin(""); return; }
+    if (!loaded) setSync("busy", "Loading…"); else setSync("busy", "Updating…");
+    return api({ action: "load_all" }).then(function (j) {
+      applyAll(j); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow());
     }).catch(function (e) { if (!loaded) { loaded = true; render(); } handleError(e, "Loading"); });
   }
 
@@ -1005,7 +1028,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       lastLoginPw = pw;
       shutDlg($("loginDlg")); $("liErr").textContent = ""; $("liBtn").disabled = false;
       setMe(j.me);
-      if (!j.me.mustChange) { lastLoginPw = ""; loadTasks(); if (view === "trips") loadTrips(); }
+      if (!j.me.mustChange) {
+        lastLoginPw = "";
+        if (j.data) { applyAll(j.data); clearNotice(); setSync("ok", "Synced with Google Sheet at " + timeNow()); }
+        else loadAll();
+      }
     }).catch(function (err) {
       $("liBtn").disabled = false;
       if (err && /^(bad_login|locked)$/.test(err.code)) $("liErr").textContent = err.detail;
@@ -1105,7 +1132,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       shutDlg($("pwDlg"));
       setMe(j.me);
       setSync("ok", "Password changed at " + timeNow());
-      if (!loaded) loadTasks();
+      if (!loaded) loadAll();
     }).catch(function (err) {
       if (err && err.code === "auth") { shutDlg($("pwDlg")); handleError(err, "Saving"); return; }
       if (err && err.code === "bad_login" && $("pwOldWrap").hidden) { $("pwOldWrap").hidden = false; }
@@ -1120,7 +1147,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   $("signOut").addEventListener("click", doSignOut);
   $("refresh").addEventListener("click", function () {
     if (pending !== 0 || !token) return;
-    if (view === "trips") loadTrips(); else if (view === "users") loadUsers(); else loadTasks();
+    if (view === "users") loadUsers(); else loadAll();
   });
 
   function setStatus(t, s) {
@@ -2528,7 +2555,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("refresh").disabled = true;
     readOnly = true; render();
   } else if (token) {
-    loadTasks();
+    showLastCopy();
+    loadAll();
   } else {
     setSync("err", "Not signed in"); askLogin("");
   }
@@ -2537,9 +2565,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "docDlg", "loginDlg", "fpDlg", "pwDlg", "userDlg"].some(function (id) { return $(id).open; }); }
   function autoRefresh() {
     if (document.visibilityState !== "visible" || pending !== 0 || !token || !loaded || anyDialogOpen()) return;
-    if (view === "trips") { if (tripsLoaded) loadTrips(); }
-    else if (view === "users") { if (usersLoaded) loadUsers(); }
-    else loadTasks();
+    if (view === "users") { if (usersLoaded) loadUsers(); }
+    else loadAll();
   }
   setInterval(autoRefresh, 60000);
   document.addEventListener("visibilitychange", autoRefresh);
