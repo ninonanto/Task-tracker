@@ -287,8 +287,33 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
 label.check { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 13px; color: var(--ink); padding-bottom: 8px; }
 .pwrow { display: flex; gap: 8px; }
 .pwrow input { flex: 1; }
-.roles-help { font-size: 13px; color: var(--muted); margin: 0; }
-.roles-help b { color: var(--ink); }
+.upanel { display: flex; flex-direction: column; gap: 10px; }
+.upanel .hint b { color: var(--ink); }
+.sect { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.sect h2 { font-family: var(--font-display); font-size: 21px; margin: 0; }
+.sect .ctl { justify-content: flex-end; }
+.tblwrap { overflow-x: auto; }
+table.ut, table.perm { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.ut th, table.ut td, table.perm th, table.perm td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.ut th, table.perm th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--bg); }
+table.ut tr.inactive td { opacity: .55; }
+table.ut td .pill { margin: 1px 4px 1px 0; }
+table.perm th.c, table.perm td.c { text-align: center; }
+table.perm th.grp { color: var(--ink); font-size: 13px; border-left: 2px solid var(--line); white-space: nowrap; }
+table.perm td.first, table.perm th.first { border-left: 2px solid var(--line); }
+table.perm th.adm { background: var(--navy); color: #fff; }
+table.perm td.adm { color: var(--ok); font-weight: 700; }
+table.perm input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; padding: 0; }
+table.perm .na { color: var(--line); }
+table.perm td.area { min-width: 190px; }
+table.perm td.area b { display: block; color: var(--ink); }
+table.perm td.area span { font-size: 12px; color: var(--muted); }
+table.perm tr.dirty td { background: var(--accent-soft); }
+table.perm .xrole { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 2px; }
+table.perm .xrole:hover { color: var(--crit); }
+.newrole { display: flex; gap: 6px; align-items: center; }
+.newrole input { width: 160px; padding: 5px 8px; font-size: 13px; }
+#permMsg.unsaved { color: var(--warn); font-weight: 600; }
 .ro-note { font-size: 12px; color: var(--muted); font-style: italic; }
 
 /* ---------- reports ---------- */
@@ -472,18 +497,30 @@ label.check { display: flex; flex-direction: row; gap: 8px; align-items: center;
 </div>
 
 <div class="view" id="viewUsers" hidden>
-  <section class="panel">
-    <p class="roles-help"><b>Admin</b>: sees and changes everything, approves and settles trips, manages users.
-      <b>Staff</b>: sees own items and the people granted below; changes own tasks and trips until a trip is approved.
-      <b>Viewer</b>: sees own items and granted people's items; cannot change anything.
-      A task is someone's when they created it or are its Owner; a trip, when they created it or are a Traveller.</p>
+  <section class="panel upanel">
+    <div class="sect"><h2>👤 Users</h2><button class="btn alt" id="uNew" type="button">+ Add user</button></div>
+    <p class="hint">What each role can see and change is set in <b>Roles &amp; permissions</b> below. <b>Admin</b> can do everything; managing users and roles stays Admin only.
+      A person can have several roles and gets everything any of them allows. Switching a user off signs them out at once.</p>
+    <div class="tools"><label class="f grow">Search<input id="uq" type="search" placeholder="Name, username or role"></label></div>
+    <div class="count" id="uCount"></div>
+    <div class="tblwrap" id="uList" aria-live="polite"><div class="empty">Loading users…</div></div>
   </section>
-  <section class="tools">
-    <label class="f grow">Search<input id="uq" type="search" placeholder="Name or username"></label>
-    <button class="btn alt" id="uNew" type="button">+ New user</button>
+
+  <section class="panel upanel" id="permP">
+    <div class="sect"><h2>🔐 Roles &amp; permissions</h2>
+      <div class="ctl">
+        <span class="newrole"><input id="permNew" maxlength="20" placeholder="New role, e.g. supervisor" autocapitalize="none" spellcheck="false"><button class="btn ghost small" id="permAdd" type="button">+ Add role</button></span>
+        <button class="btn ghost small" id="permReset" type="button">Undo changes</button>
+        <button class="btn small" id="permSave" type="button">Save permissions</button>
+      </div>
+    </div>
+    <p class="hint"><b>View</b> shows the tab or information. <b>Edit</b> also lets the role add and change its own items (Edit includes View).
+      <b>Approve</b> lets the role approve, settle and reopen trips, and see every trip to do so.
+      Without <b>Everyone's items</b>, a role sees its own items plus people granted to each user, and changes only its own.
+      Settled trips stay locked until an approver reopens them. Changes apply within a minute, or at once with Refresh.</p>
+    <div class="tblwrap" id="permT"></div>
+    <p class="hint" id="permMsg"></p>
   </section>
-  <div class="count" id="uCount"></div>
-  <section class="list" id="uList" aria-live="polite"><div class="empty">Loading users…</div></section>
 </div>
 </div>
 
@@ -637,10 +674,9 @@ label.check { display: flex; flex-direction: row; gap: 8px; align-items: center;
     <div class="form">
       <label class="f">Username<input id="usUser" required maxlength="30" autocapitalize="none" spellcheck="false" placeholder="e.g. sok.somoun"></label>
       <label class="f">Name (as used for Owner and Travellers)<input id="usName" required maxlength="60" placeholder="e.g. Sok Somoun"></label>
-      <label class="f">Role
-        <select id="usRole"><option value="staff">Staff</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
-      </label>
-      <label class="check" style="align-self:end"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
+      <label class="check full"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
+      <h3>Roles</h3>
+      <div class="full"><div class="seelist" id="usRoles"></div><p class="hint">Tick one or more. Permissions for each role are set in Roles &amp; permissions.</p></div>
       <h3 id="usSeeHead">Can also see items of</h3>
       <div class="full" id="usSeeWrap"><div class="seelist" id="usSee"></div><p class="hint">View only. Admins see everything.</p></div>
       <h3 id="usPwHead">Temporary password</h3>
@@ -723,10 +759,12 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   var pending = 0;                 // writes still on their way to the Sheet
   var writeQueue = Promise.resolve();
   var noticeUntil = 0;
-  var ROLE_LBL = { admin: "Admin", staff: "Staff", viewer: "Viewer" };
-
-  function isAdmin() { return !!me && me.role === "admin"; }
-  function canWrite() { return !!me && (me.role === "admin" || me.role === "staff"); }
+  function roleLbl(r) { r = String(r || ""); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ""; }
+  function isAdmin() { return !!me && !!me.admin; }
+  // What the signed-in person may do: area = tasks | trips | expenses | reports | everyone, op = v (view) | e (edit) | a (approve)
+  function can(area, op) { return !!me && (!!me.admin || ((me.perms || {})[area] || "").indexOf(op) >= 0); }
+  function viewAllowed(v) { return v === "users" ? isAdmin() : v === "trips" ? can("trips", "v") : can("tasks", "v"); }
+  function firstView() { return can("tasks", "v") ? "tasks" : can("trips", "v") ? "trips" : isAdmin() ? "users" : "tasks"; }
   function clearNotice() { if (Date.now() > noticeUntil) notice(""); }
 
   function setSync(state, text) {
@@ -755,14 +793,20 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function setMe(m) {
     if (!m) return;
     me = m;
-    $("who").innerHTML = esc(me.name) + ' <span class="pill role-' + esc(me.role) + '">' + esc(ROLE_LBL[me.role] || me.role) + "</span>";
+    $("who").innerHTML = esc(me.name) + (me.roles || []).map(function (r) {
+      return ' <span class="pill role-' + (r === "admin" ? "admin" : r === "viewer" ? "viewer" : "staff") + '">' + esc(roleLbl(r)) + "</span>";
+    }).join("");
     $("who").hidden = false; $("pwBtn").hidden = false; $("signOut").hidden = false;
     $("tabUsers").hidden = !isAdmin();
-    readOnly = !canWrite();
+    $("tabTasks").hidden = !can("tasks", "v");
+    $("tabTrips").hidden = !can("trips", "v");
+    readOnly = !can("tasks", "e");
     $("addForm").hidden = readOnly;
-    $("tNew").hidden = readOnly;
+    $("tNew").hidden = !can("trips", "e");
+    $("tReportsBtn").hidden = !can("reports", "v");
     if (!$("aOwner").value) $("aOwner").value = me.name;
-    if (view === "users" && !isAdmin()) showView("tasks");
+    if (!viewAllowed(view)) showView(firstView());
+    else if (!can("tasks", "v") && !can("trips", "v") && !isAdmin()) notice("Your roles do not open any tab yet. Ask an Admin to set your permissions.");
     if (me.mustChange) askNewPassword(true);
   }
   function setPeople(list) {
@@ -868,7 +912,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       lastLoginPw = pw;
       shutDlg($("loginDlg")); $("liErr").textContent = ""; $("liBtn").disabled = false;
       setMe(j.me);
-      if (!j.me.mustChange) { lastLoginPw = ""; loadTasks(); }
+      if (!j.me.mustChange) { lastLoginPw = ""; loadTasks(); if (view === "trips") loadTrips(); }
     }).catch(function (err) {
       $("liBtn").disabled = false;
       if (err && /^(bad_login|locked)$/.test(err.code)) $("liErr").textContent = err.detail;
@@ -1223,7 +1267,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   /* ---------- view switching ---------- */
   function showView(v) {
-    if (v === "users" && !isAdmin()) v = "tasks";
+    if (me && !viewAllowed(v)) v = firstView();
     view = v;
     $("tabTasks").setAttribute("aria-selected", v === "tasks" ? "true" : "false");
     $("tabTrips").setAttribute("aria-selected", v === "trips" ? "true" : "false");
@@ -1291,8 +1335,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
 
   function tripCard(t) {
-    var c = calc(t), late = isLate(t), since = daysSinceEnd(t);
-    var opts = TORDER.filter(function (s) { return (t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv")) && (isAdmin() || rank(s) < rank("approved") || s === t.status); })
+    var c = calc(t), late = isLate(t), since = daysSinceEnd(t), seeExp = can("expenses", "v");
+    var opts = TORDER.filter(function (s) { return (t.payment === "advance" || (s !== "adv_req" && s !== "adv_rcv")) && (can("trips", "a") || rank(s) < rank("approved") || s === t.status); })
       .map(function (s) { return '<option value="' + s + '"' + (t.status === s ? " selected" : "") + ">" + TSTATUS[s] + "</option>"; }).join("");
     var dates = t.start ? fmtDate(t.start) + (t.end && t.end !== t.start ? " – " + fmtDate(t.end) : "") : "No dates";
     var balCell;
@@ -1319,7 +1363,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return "<tr><td>" + esc(x.date ? fmtDate(x.date) : "") + "</td><td>" + esc(x.category) + "</td><td>" + esc(x.description) +
         "</td><td>" + esc(x.paidBy) + '</td><td class="n">' + esc(amt(x)) + '</td><td class="n">' + esc(usd(x.usd)) + "</td><td>" +
         (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">View</a>' : '<span class="hint">None</span>') +
-        "</td><td>" + (t.canEdit ? '<button class="btn ghost small" type="button" data-act="xedit" data-x="' + esc(x.id) + '">Edit</button>' : "") + "</td></tr>";
+        "</td><td>" + (t.canExp ? '<button class="btn ghost small" type="button" data-act="xedit" data-x="' + esc(x.id) + '">Edit</button>' : "") + "</td></tr>";
     }).join("");
     return '<article class="trip' + (late ? " late" : "") + '" data-s="' + esc(t.status) + '" data-id="' + esc(t.id) + '">' +
       '<div class="trip-top"><div>' +
@@ -1334,9 +1378,10 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
           "<span>" + esc(PAYLBL[t.payment] || "") + "</span></div>" +
         (t.status !== "settled" ? '<div class="next meta">Next: <strong>' + esc(nextStep(t)) + "</strong></div>" : "") +
       "</div>" +
-      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '"' + (t.canEdit ? "" : " disabled") + ">" + opts + "</select>" +
+      '<div class="ctl"><select data-act="tstatus" aria-label="Status of ' + esc(t.id) + '"' + (t.canEdit || t.canApprove ? "" : " disabled") + ">" + opts + "</select>" +
         (t.canEdit ? '<button class="btn ghost small" type="button" data-act="tedit">Edit</button>'
           : t.canReopen ? '<button class="btn ghost small" type="button" data-act="treopen" title="Sets the trip back to Approved so it can be changed">Reopen</button>'
+          : t.canApprove ? '<span class="ro-note">Approve with the status</span>'
           : '<span class="ro-note">View only</span>') + "</div></div>" +
       '<div class="nums">' +
         "<div>Budget<b>" + (t.budget ? usd(t.budget) : "–") + "</b></div>" +
@@ -1346,29 +1391,29 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       blines +
       '<div class="exp bar2">' +
         '<div class="ctl" style="justify-content:flex-start">' +
-          '<button class="btn ghost small" type="button" data-act="texp" aria-expanded="' + open + '">' + (open ? "Hide" : "Show") + " expenses (" + c.ex.length + ")</button>" +
-          (t.canEdit ? '<button class="btn small" type="button" data-act="xadd">Add expense</button>' : "") +
-          '<button class="btn ghost small" type="button" data-act="tdocs" aria-expanded="' + dOpen + '">Documents (' + dl.length + ")</button>" +
+          (seeExp ? '<button class="btn ghost small" type="button" data-act="texp" aria-expanded="' + open + '">' + (open ? "Hide" : "Show") + " expenses (" + c.ex.length + ")</button>" : "") +
+          (t.canExp ? '<button class="btn small" type="button" data-act="xadd">Add expense</button>' : "") +
+          (seeExp ? '<button class="btn ghost small" type="button" data-act="tdocs" aria-expanded="' + dOpen + '">Documents (' + dl.length + ")</button>" : "") +
           (linked ? '<button class="btn ghost small" type="button" data-act="ttasks">' + linked + (linked === 1 ? " linked task" : " linked tasks") + "</button>" : "") +
         "</div>" +
         (t.notes ? '<span class="hint">' + esc(t.notes.length > 90 ? t.notes.slice(0, 90) + "…" : t.notes) + "</span>" : "") +
       "</div>" +
-      '<div class="exp"' + (open ? "" : " hidden") + ">" +
+      '<div class="exp"' + (open && seeExp ? "" : " hidden") + ">" +
         (c.ex.length ? '<div class="wrapx"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th class="n">Amount</th><th class="n">USD</th><th>Receipt</th><th></th></tr></thead><tbody>' +
           rows + '</tbody><tfoot><tr><td colspan="5">Total</td><td class="n">' + usd(c.actual) + '</td><td colspan="2"></td></tr></tfoot></table></div>'
           : '<div class="empty">No expenses yet. Select Add expense for each cost, with a link to the receipt photo.</div>') +
       "</div>" +
-      '<div class="docs"' + (dOpen ? "" : " hidden") + ">" +
+      '<div class="docs"' + (dOpen && seeExp ? "" : " hidden") + ">" +
         (dl.length ? '<div class="doclist">' + dl.map(function (d) {
           var u = safeUrl(d.url);
           return '<div class="doc"><span class="pill">' + esc(d.type) + "</span>" +
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(d.name || d.type) + "</a>" : esc(d.name)) +
             (d.note ? '<span class="hint" style="margin-left:0">' + esc(d.note) + "</span>" : "") +
             '<span class="hint">' + esc(d.addedAt ? fmtStamp(d.addedAt) : "Saving…") + "</span>" +
-            (d.id.indexOf("tmp") === 0 || !t.canEdit ? "" : '<button class="btn ghost small" type="button" data-act="ddel" data-d="' + esc(d.id) + '" title="Removes it from this trip. The file stays in Google Drive.">Remove</button>') +
+            (d.id.indexOf("tmp") === 0 || !t.canExp ? "" : '<button class="btn ghost small" type="button" data-act="ddel" data-d="' + esc(d.id) + '" title="Removes it from this trip. The file stays in Google Drive.">Remove</button>') +
             "</div>";
         }).join("") + "</div>" : '<div class="rep-none">No documents yet. Add the mission form, advance or payment forms, and the settlement form.</div>') +
-        '<div class="ctl" style="justify-content:flex-start">' + (t.canEdit ? '<button class="btn small" type="button" data-act="dadd">Add document</button>' : "") +
+        '<div class="ctl" style="justify-content:flex-start">' + (t.canExp ? '<button class="btn small" type="button" data-act="dadd">Add document</button>' : "") +
           (docsFolderUrl ? '<a class="hint" href="' + esc(docsFolderUrl) + '" target="_blank" rel="noopener">Open forms folder in Drive</a>' : "") + "</div>" +
       "</div></article>";
   }
@@ -1446,12 +1491,13 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   $("tList").addEventListener("change", function (e) {
     var t = findTrip(e.target); if (!t) return;
-    if (e.target.dataset.act === "tstatus" && t.canEdit) setTripStatus(t, e.target.value);
+    if (e.target.dataset.act === "tstatus" && (t.canEdit || t.canApprove)) setTripStatus(t, e.target.value);
   });
   $("tList").addEventListener("click", function (e) {
     var act = e.target.dataset && e.target.dataset.act; if (!act) return;
     var t = findTrip(e.target); if (!t) return;
-    if (/^(tedit|xadd|xedit|dadd|ddel)$/.test(act) && !t.canEdit) return;
+    if (act === "tedit" && !t.canEdit) return;
+    if (/^(xadd|xedit|dadd|ddel)$/.test(act) && !t.canExp) return;
     if (act === "treopen") { reopenTrip(t, e.target); return; }
     if (act === "tedit") openTripDlg(t);
     else if (act === "texp") { openExp[t.id] = !openExp[t.id]; renderTrips(); }
@@ -1462,11 +1508,12 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     else if (act === "xedit") openExpDlg(t.id, expenses.find(function (x) { return x.id === e.target.dataset.x; }) || null);
     else if (act === "ttasks") { showView("tasks"); $("q").value = t.id; filter = ""; render(); }
   });
-  $("tNew").addEventListener("click", function () { if (canWrite()) openTripDlg(null); });
+  $("tNew").addEventListener("click", function () { if (can("trips", "e")) openTripDlg(null); });
   function reopenTrip(t, btn) {
     if (!t.canReopen) return;
     if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Confirm reopen"; btn.className = "btn danger small"; return; }
-    var n = Object.assign({}, t, { status: "approved", settled: "", canEdit: true, canReopen: false, updatedAt: Date.now() });
+    var n = Object.assign({}, t, { status: "approved", settled: "", canEdit: can("trips", "e"), canApprove: true,
+      canExp: can("trips", "e") && can("expenses", "e"), canReopen: false, updatedAt: Date.now() });
     trips[trips.findIndex(function (x) { return x.id === t.id; })] = n;
     renderTrips();
     send({ action: "trip_reopen", id: t.id }, true);
@@ -1477,7 +1524,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var adv = $("trPayment").value === "advance";
     ["trAdvWrap", "trAdvReqWrap", "trAdvRcvWrap"].forEach(function (id) { $(id).hidden = !adv; });
     var cur = $("trStatus").value;
-    fillSelect($("trStatus"), TORDER.filter(function (s) { return (adv || (s !== "adv_req" && s !== "adv_rcv")) && (isAdmin() || rank(s) < rank("approved")); })
+    fillSelect($("trStatus"), TORDER.filter(function (s) { return (adv || (s !== "adv_req" && s !== "adv_rcv")) && (can("trips", "a") || rank(s) < rank("approved")); })
       .map(function (s) { return [s, TSTATUS[s]]; }));
     if (!adv && (cur === "adv_req" || cur === "adv_rcv")) $("trStatus").value = "planned";
   }
@@ -1505,7 +1552,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("trNotes").value = t ? t.notes : "";
     $("trStamp").textContent = t && t.createdAt ? "Created " + fmtStamp(t.createdAt) + (t.createdByName ? " by " + t.createdByName : "") +
       (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) + (t.updatedByName ? " by " + t.updatedByName : "") : "") : "";
-    ["trApproved", "trSettled", "trApprovedBy"].forEach(function (id) { $(id).disabled = !isAdmin(); $(id).title = isAdmin() ? "" : "Filled in by an Admin"; });
+    ["trApproved", "trSettled", "trApprovedBy"].forEach(function (id) { $(id).disabled = !can("trips", "a"); $(id).title = can("trips", "a") ? "" : "Filled in by an approver"; });
     $("trDelete").hidden = !t || !t.canDelete; $("trDelete").textContent = "Delete trip"; $("trDelete").className = "btn ghost";
     openDlg($("tripDlg")); $("trPurpose").focus();
   }
@@ -1544,6 +1591,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       status: $("trStatus").value, approvedBy: $("trApprovedBy").value.trim(), notes: $("trNotes").value.trim(),
       createdAt: old ? old.createdAt : now, updatedAt: now,
       canEdit: true, canDelete: old ? !!old.canDelete : true, createdBy: old ? old.createdBy : me.username,
+      canApprove: can("trips", "a"), canExp: can("expenses", "e"),
       createdByName: old ? old.createdByName : me.name, updatedByName: me.name
     };
     Object.keys(DATE_FIELD).forEach(function (k) { t[k] = $(DATE_FIELD[k]).value; });
@@ -1684,14 +1732,27 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     send({ action: "doc_delete", id: id }, true);
   }
 
-  /* ================= Users (Admin only) ================= */
+  /* ================= Users & permissions (Admin only) ================= */
   var users = [], usersLoaded = false, editingUser = null;
+  var roleList = ["admin", "staff", "viewer"], AREA_OPS = {}, PMsrv = {}, PM = null, permDirty = false;
+  var AREA_LBL = [
+    ["tasks", "Tasks", "Task list; adding and changing tasks"],
+    ["trips", "Trips & Payments", "Trips, advances, claims; Approve = approve, settle, reopen"],
+    ["expenses", "Expenses & documents", "Expense lines, receipts and trip forms"],
+    ["reports", "Reports & export", "Expense summary, outstanding, CSV, print"],
+    ["everyone", "Everyone's items", "All people's tasks and trips, not just own"]
+  ];
+  var OPS = [["v", "View"], ["e", "Edit"], ["a", "Approve"]];
+
   function applyUsers(j) {
     if (j.me) setMe(j.me);
     if (pending > 0) return;
     users = Array.isArray(j.users) ? j.users : [];
+    if (Array.isArray(j.roles)) roleList = j.roles;
+    if (j.areas) AREA_OPS = j.areas;
+    if (j.perms) { PMsrv = j.perms; if (!permDirty) PM = null; }
     usersLoaded = true;
-    renderUsers();
+    renderUsers(); drawPerms();
   }
   function loadUsers() {
     if (!token) { askLogin(""); return; }
@@ -1701,42 +1762,124 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     }).catch(function (e) { handleError(e, "Loading users"); });
   }
   function userName(u) { var x = users.find(function (k) { return k.username === u; }); return x ? x.name : u; }
-  function userCard(u) {
-    var see = u.role === "admin" ? "everyone" : (u.canSee.length ? u.canSee.map(userName).join(", ") : "own items only");
-    return '<article class="user' + (u.active ? "" : " inactive") + '" data-role="' + esc(u.role) + '" data-u="' + esc(u.username) + '"><div>' +
-      '<div class="title">' + esc(u.name) + (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</div>" +
-      '<div class="meta"><span class="pill role-' + esc(u.role) + '">' + esc(ROLE_LBL[u.role] || u.role) + "</span><span>" + esc(u.username) + "</span>" +
-        (u.active ? "" : '<span class="pill off">Inactive</span>') +
-        (u.mustChange ? '<span class="pill soon">Temporary password</span>' : "") +
-        "<span>Last sign-in: " + (u.lastLogin ? esc(fmtStamp(u.lastLogin)) : "never") + "</span></div>" +
-      '<div class="meta">Sees: ' + esc(see) + "</div></div>" +
-      '<div class="ctl"><button class="btn ghost small" type="button" data-act="uedit">Edit</button></div></article>';
-  }
+  function rolePill(r) { return '<span class="pill role-' + (r === "admin" ? "admin" : r === "viewer" ? "viewer" : "staff") + '">' + esc(roleLbl(r)) + "</span>"; }
+
   function renderUsers() {
     var list = $("uList");
     if (!usersLoaded) { list.innerHTML = '<div class="empty">Loading users…</div>'; $("uCount").textContent = ""; return; }
     var q = $("uq").value.trim().toLowerCase();
-    var v = users.filter(function (u) { return !q || (u.name + " " + u.username).toLowerCase().indexOf(q) >= 0; });
+    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + u.roles.join(" ")).toLowerCase().indexOf(q) >= 0; });
     v.sort(function (a, b) { return (a.active === b.active ? 0 : a.active ? -1 : 1) || (a.name < b.name ? -1 : 1); });
     $("uCount").textContent = "Showing " + v.length + " of " + users.length + (users.length === 1 ? " user" : " users");
-    list.innerHTML = v.length ? v.map(userCard).join("") : '<div class="empty">No users match this search.</div>';
+    if (!v.length) { list.innerHTML = '<div class="empty">No users match this search.</div>'; return; }
+    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Roles</th><th>Also sees</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
+      v.map(function (u) {
+        var adm = u.roles.indexOf("admin") >= 0;
+        return '<tr data-u="' + esc(u.username) + '"' + (u.active ? "" : ' class="inactive"') + "><td><b>" + esc(u.name) + "</b>" +
+          (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</td><td>" + esc(u.username) + "</td><td>" +
+          (u.roles.length ? u.roles.map(rolePill).join("") : '<span class="pill off">No role</span>') + "</td><td>" +
+          (adm ? '<span class="hint">everyone</span>' : u.canSee.length ? esc(u.canSee.map(userName).join(", ")) : '<span class="hint">—</span>') + "</td><td>" +
+          (u.active ? '<span class="pill lock">Active</span>' : '<span class="pill off">Off</span>') +
+          (u.mustChange ? '<span class="pill soon">Temporary password</span>' : "") + "</td><td>" +
+          (u.lastLogin ? esc(fmtStamp(u.lastLogin)) : '<span class="hint">never</span>') +
+          '</td><td><button class="btn ghost small" type="button" data-act="uedit">Edit</button></td></tr>';
+      }).join("") + "</tbody></table>";
   }
   $("uq").addEventListener("input", renderUsers);
   $("uList").addEventListener("click", function (e) {
     if (e.target.dataset.act !== "uedit") return;
-    var a = e.target.closest(".user");
-    var u = users.find(function (k) { return k.username === a.dataset.u; });
+    var tr = e.target.closest("tr[data-u]");
+    var u = users.find(function (k) { return k.username === tr.dataset.u; });
     if (u) openUserDlg(u);
   });
   $("uNew").addEventListener("click", function () { openUserDlg(null); });
+
+  /* ----- roles & permissions matrix ----- */
+  function curPM() { if (!PM) PM = JSON.parse(JSON.stringify(PMsrv || {})); return PM; }
+  function rolesInUse() {
+    var n = {};
+    users.forEach(function (u) { if (u.active) u.roles.forEach(function (r) { n[r] = (n[r] || 0) + 1; }); });
+    return n;
+  }
+  function permMsg(text, warn) { $("permMsg").textContent = text; $("permMsg").className = "hint" + (warn ? " unsaved" : ""); }
+  function drawPerms() {
+    var box = $("permT");
+    if (!usersLoaded) { box.innerHTML = '<div class="empty">Loading…</div>'; return; }
+    var P = curPM(), roles = Object.keys(P).sort(), inUse = rolesInUse();
+    if (!roles.length) { box.innerHTML = '<div class="empty">No roles yet. Add one above.</div>'; return; }
+    var h = '<table class="perm"><thead><tr><th rowspan="2">Area</th>' + roles.map(function (r) {
+      return '<th colspan="3" class="c grp">' + esc(roleLbl(r)) + ' <span class="hint">· ' + (inUse[r] || 0) + (inUse[r] === 1 ? " user" : " users") + "</span> " +
+        '<button type="button" class="xrole" data-xrole="' + esc(r) + '" title="Remove the role ' + esc(roleLbl(r)) + '">✕</button></th>';
+    }).join("") + '<th rowspan="2" class="c adm">Admin</th></tr><tr>' +
+      roles.map(function () { return OPS.map(function (o, i) { return '<th class="c' + (i === 0 ? " first" : "") + '">' + o[1] + "</th>"; }).join(""); }).join("") +
+      "</tr></thead><tbody>";
+    AREA_LBL.forEach(function (A) {
+      var allowed = AREA_OPS[A[0]] || "";
+      h += '<tr><td class="area"><b>' + esc(A[1]) + "</b><span>" + esc(A[2]) + "</span></td>" + roles.map(function (r) {
+        var cur = (P[r] || {})[A[0]] || "";
+        return OPS.map(function (o, i) {
+          var cls = "c" + (i === 0 ? " first" : "");
+          if (allowed.indexOf(o[0]) < 0) return '<td class="' + cls + '"><span class="na">—</span></td>';
+          return '<td class="' + cls + '"><input type="checkbox" data-prm="' + esc(r) + "|" + A[0] + "|" + o[0] + '"' + (cur.indexOf(o[0]) >= 0 ? " checked" : "") +
+            ' aria-label="' + esc(roleLbl(r) + ": " + A[1] + " – " + o[1]) + '"></td>';
+        }).join("");
+      }).join("") + '<td class="c adm">✓</td></tr>';
+    });
+    box.innerHTML = h + "</tbody></table>";
+  }
+  $("permT").addEventListener("change", function (e) {
+    var c = e.target.closest("[data-prm]"); if (!c) return;
+    var p = c.dataset.prm.split("|"), r = p[0], a = p[1], op = p[2], P = curPM();
+    P[r] = P[r] || {};
+    var cur = P[r][a] || "";
+    if (c.checked) { if (cur.indexOf(op) < 0) cur += op; if (cur.indexOf("v") < 0) cur = "v" + cur; }   // Edit and Approve include View
+    else cur = op === "v" ? "" : cur.replace(op, "");                                                   // no View: nothing
+    P[r][a] = ["v", "e", "a"].filter(function (x) { return cur.indexOf(x) >= 0; }).join("");
+    permDirty = true; drawPerms(); permMsg("Not saved yet. Select Save permissions.", true);
+  });
+  $("permT").addEventListener("click", function (e) {
+    var x = e.target.closest("[data-xrole]"); if (!x) return;
+    var r = x.dataset.xrole, n = rolesInUse()[r] || 0;
+    if (n) { permMsg("The role " + roleLbl(r) + " is given to " + n + (n === 1 ? " active user" : " active users") + ". Change those users first.", true); return; }
+    delete curPM()[r];
+    permDirty = true; drawPerms(); permMsg("Role " + roleLbl(r) + " removed. Not saved yet. Select Save permissions.", true);
+  });
+  function addRole() {
+    var n = $("permNew").value.trim().toLowerCase().replace(/\s+/g, "-"), P = curPM();
+    if (!/^[a-z0-9._-]{2,20}$/.test(n) || n === "admin") { permMsg("Role name: 2–20 letters, numbers, dot, dash or underscore (not \"admin\").", true); return; }
+    if (P[n]) { permMsg("The role " + roleLbl(n) + " already exists.", true); return; }
+    P[n] = { tasks: "v" };
+    $("permNew").value = "";
+    permDirty = true; drawPerms(); permMsg("Role " + roleLbl(n) + " added with Tasks: View. Tick what it may do, then Save permissions.", true);
+  }
+  $("permAdd").addEventListener("click", addRole);
+  $("permNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addRole(); } });
+  $("permReset").addEventListener("click", function () { PM = null; permDirty = false; drawPerms(); permMsg(""); });
+  $("permSave").addEventListener("click", function () {
+    if (!permDirty) { permMsg("No changes to save."); return; }
+    permMsg("Saving…"); $("permSave").disabled = true; setSync("busy", "Saving…");
+    api({ action: "perms_save", perms: curPM() }).then(function (j) {
+      $("permSave").disabled = false; permDirty = false; PM = null;
+      applyUsers(j); setSync("ok", "Saved to Google Sheet at " + timeNow());
+      permMsg("Saved at " + timeNow() + ". People see the change within a minute, or at once with Refresh.");
+    }).catch(function (err) {
+      $("permSave").disabled = false;
+      if (err && /^(auth|must_change)$/.test(err.code)) { handleError(err, "Saving"); return; }
+      setSync("err", "Not saved at " + timeNow());
+      permMsg(err && err.detail ? err.detail : "Could not save. Check your connection and try again.", true);
+    });
+  });
+
+  /* ----- user dialog ----- */
   function genPw() {
     var c = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", out = "", a = new Uint32Array(10);
     crypto.getRandomValues(a);
     for (var i = 0; i < a.length; i++) out += c.charAt(a[i] % c.length);
     return out;
   }
+  function pickedRoles() { return Array.prototype.map.call(document.querySelectorAll("#usRoles input:checked"), function (i) { return i.value; }); }
   function syncUserForm() {
-    var adm = $("usRole").value === "admin";
+    var adm = pickedRoles().indexOf("admin") >= 0;
     $("usSeeHead").hidden = adm; $("usSeeWrap").hidden = adm;
   }
   function openUserDlg(u) {
@@ -1745,8 +1888,12 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("usTitle").textContent = u ? "Edit user · " + u.username : "New user";
     $("usUser").value = u ? u.username : ""; $("usUser").readOnly = !!u;
     $("usName").value = u ? u.name : "";
-    $("usRole").value = u ? u.role : "staff"; $("usRole").disabled = self;
     $("usActive").checked = u ? u.active : true; $("usActive").disabled = self;
+    $("usRoles").innerHTML = roleList.map(function (r) {
+      var chk = u ? u.roles.indexOf(r) >= 0 : r === "staff";
+      return '<label><input type="checkbox" value="' + esc(r) + '"' + (chk ? " checked" : "") + (self && r === "admin" ? " disabled" : "") + "> " +
+        esc(roleLbl(r)) + (r === "admin" ? ' <span class="hint">(everything)</span>' : "") + "</label>";
+    }).join("");
     var others = users.filter(function (k) { return !u || k.username !== u.username; });
     $("usSee").innerHTML = others.length ? others.map(function (k) {
       return '<label><input type="checkbox" value="' + esc(k.username) + '"' + (u && u.canSee.indexOf(k.username) >= 0 ? " checked" : "") + "> " +
@@ -1759,11 +1906,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       ? "Only if they forgot it: type or generate a temporary password, then select Reset password. They are signed out and must choose a new one."
       : "Give this to the person. They must choose their own password the first time they sign in.";
     $("usErr").textContent = "";
-    $("usStamp").textContent = u ? "Created " + fmtStamp(u.createdAt) + (u.updatedAt ? " · Updated " + fmtStamp(u.updatedAt) : "") + (self ? " · You cannot change your own role or deactivate yourself." : "") : "";
+    $("usStamp").textContent = u ? "Created " + fmtStamp(u.createdAt) + (u.updatedAt ? " · Updated " + fmtStamp(u.updatedAt) : "") + (self ? " · You cannot remove your own Admin role or deactivate yourself." : "") : "";
     syncUserForm();
     openDlg($("userDlg")); (u ? $("usName") : $("usUser")).focus();
   }
-  $("usRole").addEventListener("change", syncUserForm);
+  $("usRoles").addEventListener("change", syncUserForm);
   $("usGen").addEventListener("click", function () { $("usPw").value = genPw(); });
   $("usCancel").addEventListener("click", function () { shutDlg($("userDlg")); editingUser = null; });
   function userCall(payload, doneMsg) {
@@ -1791,14 +1938,15 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   $("userForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var isNew = !editingUser;
-    var uname = $("usUser").value.trim().toLowerCase(), name = $("usName").value.trim(), pw = $("usPw").value.trim();
+    var uname = $("usUser").value.trim().toLowerCase(), name = $("usName").value.trim(), pw = $("usPw").value.trim(), roles = pickedRoles();
     if (!/^[a-z0-9._-]{3,30}$/.test(uname)) { $("usErr").textContent = "Username: 3–30 characters, using letters, numbers, dot, dash or underscore."; return; }
     if (!name) { $("usErr").textContent = "Enter the person's name."; return; }
+    if (!roles.length) { $("usErr").textContent = "Tick at least one role."; return; }
     if (isNew && pw.length < 8) { $("usErr").textContent = "The temporary password must be at least 8 characters."; return; }
     var see = Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; });
     $("usErr").textContent = ""; $("usStamp").textContent = "Saving…";
-    userCall({ action: "user_save", user: { isNew: isNew, username: uname, name: name, role: $("usRole").value,
-      active: $("usActive").checked, canSee: $("usRole").value === "admin" ? [] : see, tempPassword: isNew ? pw : "" } },
+    userCall({ action: "user_save", user: { isNew: isNew, username: uname, name: name, roles: roles,
+      active: $("usActive").checked, canSee: roles.indexOf("admin") >= 0 ? [] : see, tempPassword: isNew ? pw : "" } },
       isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in." : "");
   });
 
