@@ -314,6 +314,9 @@ input.total { background: var(--accent-soft); font-weight: 700; border-color: tr
 .pill.role-admin { background: var(--navy); color: #fff; }
 .pill.role-staff { background: var(--accent-soft); color: var(--link); }
 .pill.role-viewer { background: var(--line); color: var(--muted); }
+.pill.role-head { background: var(--amber-soft, #fdebd3); color: #8a4b00; }
+.pill.role-member { background: var(--accent-soft); color: var(--link); }
+.seelist.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; }
 .pill.lock { background: var(--ok-soft); color: var(--ok); }
 .pill.off { background: var(--crit-soft); color: var(--crit); }
 .user { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--navy-text); border-radius: 6px; padding: 10px 12px;
@@ -560,27 +563,15 @@ table.perm .xrole:hover { color: var(--crit); }
 <div class="view" id="viewUsers" hidden>
   <section class="panel upanel">
     <div class="sect"><h2>👤 Users</h2><button class="btn alt" id="uNew" type="button">+ Add user</button></div>
-    <p class="hint">What each role can see and change is set in <b>Roles &amp; permissions</b> below. <b>Admin</b> can do everything; managing users and roles stays Admin only.
-      A person can have several roles and gets everything any of them allows. Switching a user off signs them out at once.</p>
-    <div class="tools"><label class="f grow">Search<input id="uq" type="search" placeholder="Name, username or role"></label></div>
+    <p class="hint">Three levels, for both Tasks and Payments.
+      <b>Admin</b>: sees and changes everything, manages users (can add other Admins and change any username).
+      <b>Head of department</b>: sees and changes their own items and their team members' items (people in their department, or assigned to them); other departments only if an Admin ticks them (view only).
+      <b>Team member</b>: sees and changes only their own items (ones they created, own, or are listed on). Switching a user off signs them out at once.</p>
+    <div class="tools"><label class="f grow">Search<input id="uq" type="search" placeholder="Name, username, level or department"></label></div>
     <div class="count" id="uCount"></div>
     <div class="tblwrap" id="uList" aria-live="polite"><div class="empty">Loading users…</div></div>
   </section>
 
-  <section class="panel upanel" id="permP">
-    <div class="sect"><h2>🔐 Roles &amp; permissions</h2>
-      <div class="ctl">
-        <span class="newrole"><input id="permNew" maxlength="20" placeholder="New role, e.g. supervisor" autocapitalize="none" spellcheck="false"><button class="btn ghost small" id="permAdd" type="button">+ Add role</button></span>
-        <button class="btn ghost small" id="permReset" type="button">Undo changes</button>
-        <button class="btn small" id="permSave" type="button">Save permissions</button>
-      </div>
-    </div>
-    <p class="hint"><b>View</b> shows the tab or information. <b>Edit</b> also lets the role add and change its own items, including marking a payment Done and Paid (Edit includes View).
-      Without <b>Everyone's items</b>, a role sees its own items plus people granted to each user, and changes only its own.
-      Paid payments stay locked until an Admin reopens them. Changes apply within a minute, or at once with Refresh.</p>
-    <div class="tblwrap" id="permT"></div>
-    <p class="hint" id="permMsg"></p>
-  </section>
 </div>
 </div>
 
@@ -764,14 +755,17 @@ table.perm .xrole:hover { color: var(--crit); }
     <div class="form">
       <label class="f">Username<input id="usUser" required maxlength="30" autocapitalize="none" spellcheck="false" placeholder="e.g. sok.somoun"></label>
       <label class="f">Name (as used for Owner and Travellers)<input id="usName" required maxlength="60" placeholder="e.g. Sok Somoun"></label>
-      <label class="f">Team<input id="usTeam" maxlength="40" list="teamsList" placeholder="e.g. Operations"></label>
+      <label class="f">Level
+        <select id="usLevel"><option value="member">Team member</option><option value="head">Head of department</option><option value="admin">Admin</option></select></label>
+      <label class="f">Department<input id="usTeam" maxlength="40" list="teamsList" placeholder="e.g. Technical"></label>
       <label class="f">Recovery email (optional)<input id="usEmail" type="email" maxlength="120" placeholder="name@example.com" autocapitalize="none" spellcheck="false"></label>
       <p class="hint full" id="usUserHint" hidden>To fix a typo, edit the username. The person then signs in with the new one (same password), and everything they created moves with it.</p>
       <label class="check full"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
-      <h3>Roles</h3>
-      <div class="full"><div class="seelist" id="usRoles"></div><p class="hint">Tick one or more. Permissions for each role are set in Roles &amp; permissions.</p></div>
-      <h3 id="usSeeHead">Can also see items of</h3>
-      <div class="full" id="usSeeWrap"><div class="seelist" id="usSee"></div><p class="hint">View only. Admins see everything.</p></div>
+      <label class="f full" id="usHeadWrap">Reports to (head of department)<select id="usHead"></select>
+        <span class="hint">Their head sees and can change their tasks and payments.</span></label>
+      <h3 id="usSeeHead">Can also view other departments</h3>
+      <div class="full" id="usSeeWrap"><div class="seelist cols" id="usSee"></div><p class="hint">View only. Their own department is always included.</p></div>
+      <p class="hint full" id="usLevelHint"></p>
       <h3 id="usPwHead">Temporary password</h3>
       <div class="full">
         <div class="pwrow"><input id="usPw" maxlength="60" placeholder="At least 8 characters"><button class="btn ghost small" id="usGen" type="button">Generate</button>
@@ -886,9 +880,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function setMe(m) {
     if (!m) return;
     me = m;
-    $("who").innerHTML = esc(me.name) + (me.roles || []).map(function (r) {
-      return ' <span class="pill role-' + (r === "admin" ? "admin" : r === "viewer" ? "viewer" : "staff") + '">' + esc(roleLbl(r)) + "</span>";
-    }).join("");
+    var lv = me.level || (me.admin ? "admin" : "member"), LL = { admin: "Admin", head: "Head", member: "Member" };
+    $("who").innerHTML = esc(me.name) + ' <span class="pill role-' + lv + '">' + esc(LL[lv] || lv) + (me.team && lv !== "admin" ? " · " + esc(me.team) : "") + "</span>" +
+      (lv === "head" && (me.alsoSees || []).length ? ' <span class="hint">also views ' + esc(me.alsoSees.join(", ")) + "</span>" : "");
     $("who").hidden = false; $("pwBtn").hidden = false; $("signOut").hidden = false;
     $("tabUsers").hidden = !isAdmin();
     $("tabTasks").hidden = !can("tasks", "v");
@@ -2074,7 +2068,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   /* ================= Users & permissions (Admin only) ================= */
   var users = [], usersLoaded = false, editingUser = null;
-  var roleList = ["admin", "staff", "viewer"], AREA_OPS = {}, PMsrv = {}, PM = null, permDirty = false;
+  var LEVEL_LBL = { admin: "Admin", head: "Head of department", member: "Team member" };
   var AREA_LBL = [
     ["tasks", "Tasks", "Task list; adding and changing tasks"],
     ["trips", "Payments", "Missions, purchases, repairs; marking Done and Paid"],
@@ -2088,12 +2082,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (j.me) setMe(j.me);
     if (pending > 0) return;
     users = Array.isArray(j.users) ? j.users : [];
-    if (Array.isArray(j.roles)) roleList = j.roles;
     if (Array.isArray(j.teams)) { teamList = j.teams; updatePeopleLists(); }
-    if (j.areas) AREA_OPS = j.areas;
-    if (j.perms) { PMsrv = j.perms; if (!permDirty) PM = null; }
     usersLoaded = true;
-    renderUsers(); drawPerms();
+    renderUsers();
   }
   function loadUsers() {
     if (!token) { askLogin(""); return; }
@@ -2103,25 +2094,29 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     }).catch(function (e) { handleError(e, "Loading users"); });
   }
   function userName(u) { var x = users.find(function (k) { return k.username === u; }); return x ? x.name : u; }
-  function rolePill(r) { return '<span class="pill role-' + (r === "admin" ? "admin" : r === "viewer" ? "viewer" : "staff") + '">' + esc(roleLbl(r)) + "</span>"; }
+  function levelOfU(u) { return u.level || (u.roles && u.roles.indexOf("admin") >= 0 ? "admin" : "member"); }
+  function rolePill(r) { var S = { admin: "Admin", head: "Head", member: "Member" }; return '<span class="pill role-' + (S[r] ? r : "member") + '" style="white-space:nowrap">' + esc(S[r] || roleLbl(r)) + "</span>"; }
 
   function renderUsers() {
     var list = $("uList");
     if (!usersLoaded) { list.innerHTML = '<div class="empty">Loading users…</div>'; $("uCount").textContent = ""; return; }
     var q = $("uq").value.trim().toLowerCase();
-    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + (u.email || "") + " " + (u.team || "") + " " + u.roles.join(" ")).toLowerCase().indexOf(q) >= 0; });
+    var v = users.filter(function (u) { return !q || (u.name + " " + u.username + " " + (u.email || "") + " " + (u.team || "") + " " + LEVEL_LBL[levelOfU(u)]).toLowerCase().indexOf(q) >= 0; });
     v.sort(function (a, b) { return (a.active === b.active ? 0 : a.active ? -1 : 1) || (a.name < b.name ? -1 : 1); });
     $("uCount").textContent = "Showing " + v.length + " of " + users.length + (users.length === 1 ? " user" : " users");
     if (!v.length) { list.innerHTML = '<div class="empty">No users match this search.</div>'; return; }
-    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Team</th><th>Recovery email</th><th>Roles</th><th>Also sees</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
+    v.sort(function (a, b) { var o = { admin: 0, head: 1, member: 2 }; return (a.active === b.active ? 0 : a.active ? -1 : 1) || (a.team || "").localeCompare(b.team || "") || o[levelOfU(a)] - o[levelOfU(b)] || (a.name < b.name ? -1 : 1); });
+    list.innerHTML = '<table class="ut"><thead><tr><th>Name</th><th>Username</th><th>Level</th><th>Department</th><th>Reports to / also views</th><th>Recovery email</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' +
       v.map(function (u) {
-        var adm = u.roles.indexOf("admin") >= 0;
+        var lv = levelOfU(u);
         return '<tr data-u="' + esc(u.username) + '"' + (u.active ? "" : ' class="inactive"') + "><td><b>" + esc(u.name) + "</b>" +
           (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</td><td>" + esc(u.username) + "</td><td>" +
+          rolePill(lv) + "</td><td>" +
           (u.team ? esc(u.team) : '<span class="hint">—</span>') + "</td><td>" +
+          (lv === "admin" ? '<span class="hint">everyone</span>'
+            : lv === "head" ? ((u.alsoSees || []).length ? "Also views " + esc(u.alsoSees.join(", ")) : '<span class="hint">own department</span>')
+            : (u.head ? esc(userName(u.head)) : '<span class="hint">no head set</span>')) + "</td><td>" +
           (u.email ? esc(u.email) : '<span class="hint">—</span>') + "</td><td>" +
-          (u.roles.length ? u.roles.map(rolePill).join("") : '<span class="pill off">No role</span>') + "</td><td>" +
-          (adm ? '<span class="hint">everyone</span>' : u.canSee.length ? esc(u.canSee.map(userName).join(", ")) : '<span class="hint">—</span>') + "</td><td>" +
           (u.active ? '<span class="pill lock">Active</span>' : '<span class="pill off">Off</span>') +
           (u.mustChange ? '<span class="pill soon">Temporary password</span>' : "") + "</td><td>" +
           (u.lastLogin ? esc(fmtStamp(u.lastLogin)) : '<span class="hint">never</span>') +
@@ -2137,82 +2132,6 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   });
   $("uNew").addEventListener("click", function () { openUserDlg(null); });
 
-  /* ----- roles & permissions matrix ----- */
-  function curPM() { if (!PM) PM = JSON.parse(JSON.stringify(PMsrv || {})); return PM; }
-  function rolesInUse() {
-    var n = {};
-    users.forEach(function (u) { if (u.active) u.roles.forEach(function (r) { n[r] = (n[r] || 0) + 1; }); });
-    return n;
-  }
-  function permMsg(text, warn) { $("permMsg").textContent = text; $("permMsg").className = "hint" + (warn ? " unsaved" : ""); }
-  function drawPerms() {
-    var box = $("permT");
-    if (!usersLoaded) { box.innerHTML = '<div class="empty">Loading…</div>'; return; }
-    var P = curPM(), roles = Object.keys(P).sort(), inUse = rolesInUse();
-    if (!roles.length) { box.innerHTML = '<div class="empty">No roles yet. Add one above.</div>'; return; }
-    var h = '<table class="perm"><thead><tr><th rowspan="2">Area</th>' + roles.map(function (r) {
-      return '<th colspan="' + OPS.length + '" class="c grp">' + esc(roleLbl(r)) + ' <span class="hint">· ' + (inUse[r] || 0) + (inUse[r] === 1 ? " user" : " users") + "</span> " +
-        '<button type="button" class="xrole" data-xrole="' + esc(r) + '" title="Remove the role ' + esc(roleLbl(r)) + '">✕</button></th>';
-    }).join("") + '<th rowspan="2" class="c adm">Admin</th></tr><tr>' +
-      roles.map(function () { return OPS.map(function (o, i) { return '<th class="c' + (i === 0 ? " first" : "") + '">' + o[1] + "</th>"; }).join(""); }).join("") +
-      "</tr></thead><tbody>";
-    AREA_LBL.forEach(function (A) {
-      var allowed = AREA_OPS[A[0]] || "";
-      h += '<tr><td class="area"><b>' + esc(A[1]) + "</b><span>" + esc(A[2]) + "</span></td>" + roles.map(function (r) {
-        var cur = (P[r] || {})[A[0]] || "";
-        return OPS.map(function (o, i) {
-          var cls = "c" + (i === 0 ? " first" : "");
-          if (allowed.indexOf(o[0]) < 0) return '<td class="' + cls + '"><span class="na">—</span></td>';
-          return '<td class="' + cls + '"><input type="checkbox" data-prm="' + esc(r) + "|" + A[0] + "|" + o[0] + '"' + (cur.indexOf(o[0]) >= 0 ? " checked" : "") +
-            ' aria-label="' + esc(roleLbl(r) + ": " + A[1] + " – " + o[1]) + '"></td>';
-        }).join("");
-      }).join("") + '<td class="c adm">✓</td></tr>';
-    });
-    box.innerHTML = h + "</tbody></table>";
-  }
-  $("permT").addEventListener("change", function (e) {
-    var c = e.target.closest("[data-prm]"); if (!c) return;
-    var p = c.dataset.prm.split("|"), r = p[0], a = p[1], op = p[2], P = curPM();
-    P[r] = P[r] || {};
-    var cur = P[r][a] || "";
-    if (c.checked) { if (cur.indexOf(op) < 0) cur += op; if (cur.indexOf("v") < 0) cur = "v" + cur; }   // Edit and Approve include View
-    else cur = op === "v" ? "" : cur.replace(op, "");                                                   // no View: nothing
-    P[r][a] = ["v", "e", "a"].filter(function (x) { return cur.indexOf(x) >= 0; }).join("");
-    permDirty = true; drawPerms(); permMsg("Not saved yet. Select Save permissions.", true);
-  });
-  $("permT").addEventListener("click", function (e) {
-    var x = e.target.closest("[data-xrole]"); if (!x) return;
-    var r = x.dataset.xrole, n = rolesInUse()[r] || 0;
-    if (n) { permMsg("The role " + roleLbl(r) + " is given to " + n + (n === 1 ? " active user" : " active users") + ". Change those users first.", true); return; }
-    delete curPM()[r];
-    permDirty = true; drawPerms(); permMsg("Role " + roleLbl(r) + " removed. Not saved yet. Select Save permissions.", true);
-  });
-  function addRole() {
-    var n = $("permNew").value.trim().toLowerCase().replace(/\s+/g, "-"), P = curPM();
-    if (!/^[a-z0-9._-]{2,20}$/.test(n) || n === "admin") { permMsg("Role name: 2–20 letters, numbers, dot, dash or underscore (not \"admin\").", true); return; }
-    if (P[n]) { permMsg("The role " + roleLbl(n) + " already exists.", true); return; }
-    P[n] = { tasks: "v" };
-    $("permNew").value = "";
-    permDirty = true; drawPerms(); permMsg("Role " + roleLbl(n) + " added with Tasks: View. Tick what it may do, then Save permissions.", true);
-  }
-  $("permAdd").addEventListener("click", addRole);
-  $("permNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addRole(); } });
-  $("permReset").addEventListener("click", function () { PM = null; permDirty = false; drawPerms(); permMsg(""); });
-  $("permSave").addEventListener("click", function () {
-    if (!permDirty) { permMsg("No changes to save."); return; }
-    permMsg("Saving…"); $("permSave").disabled = true; setSync("busy", "Saving…");
-    api({ action: "perms_save", perms: curPM() }).then(function (j) {
-      $("permSave").disabled = false; permDirty = false; PM = null;
-      applyUsers(j); setSync("ok", "Saved to Google Sheet at " + timeNow());
-      permMsg("Saved at " + timeNow() + ". People see the change within a minute, or at once with Refresh.");
-    }).catch(function (err) {
-      $("permSave").disabled = false;
-      if (err && /^(auth|must_change)$/.test(err.code)) { handleError(err, "Saving"); return; }
-      setSync("err", "Not saved at " + timeNow());
-      permMsg(err && err.detail ? err.detail : "Could not save. Check your connection and try again.", true);
-    });
-  });
-
   /* ----- user dialog ----- */
   function genPw() {
     var c = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", out = "", a = new Uint32Array(10);
@@ -2220,10 +2139,31 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     for (var i = 0; i < a.length; i++) out += c.charAt(a[i] % c.length);
     return out;
   }
-  function pickedRoles() { return Array.prototype.map.call(document.querySelectorAll("#usRoles input:checked"), function (i) { return i.value; }); }
+  var LEVEL_HINT = {
+    admin: "Sees and changes everything in Tasks and Payments, and manages users.",
+    head: "Sees and changes their own items and those of their department's team members. Tick other departments below to let them view those too.",
+    member: "Sees and changes only their own tasks and payments. Their head of department sees them too."
+  };
+  function fillHeads(sel) {
+    var dep = $("usTeam").value.trim().toLowerCase();
+    var heads = users.filter(function (k) { return levelOfU(k) === "head" && k.active && k.username !== editingUser; });
+    heads.sort(function (a, b) { var x = (a.team || "").toLowerCase() === dep ? 0 : 1, y = (b.team || "").toLowerCase() === dep ? 0 : 1; return x - y || (a.name < b.name ? -1 : 1); });
+    $("usHead").innerHTML = '<option value="">— No head —</option>' + heads.map(function (k) {
+      return '<option value="' + esc(k.username) + '"' + (k.username === sel ? " selected" : "") + ">" + esc(k.name) + (k.team ? " · " + esc(k.team) : "") + "</option>";
+    }).join("");
+  }
+  function fillSees(picked) {
+    var own = $("usTeam").value.trim().toLowerCase();
+    var deps = teamList.filter(function (d) { return d.toLowerCase() !== own; });
+    $("usSee").innerHTML = deps.length ? deps.map(function (d) {
+      return '<label><input type="checkbox" value="' + esc(d) + '"' + (picked.indexOf(d) >= 0 ? " checked" : "") + "> " + esc(d) + "</label>";
+    }).join("") : '<span class="hint">No other departments yet.</span>';
+  }
   function syncUserForm() {
-    var adm = pickedRoles().indexOf("admin") >= 0;
-    $("usSeeHead").hidden = adm; $("usSeeWrap").hidden = adm;
+    var lv = $("usLevel").value;
+    $("usHeadWrap").hidden = lv !== "member";
+    $("usSeeHead").hidden = lv !== "head"; $("usSeeWrap").hidden = lv !== "head";
+    $("usLevelHint").textContent = LEVEL_HINT[lv] || "";
   }
   function openUserDlg(u) {
     editingUser = u ? u.username : null;
@@ -2234,16 +2174,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("usTeam").value = u ? (u.team || "") : "";
     $("usName").value = u ? u.name : "";
     $("usActive").checked = u ? u.active : true; $("usActive").disabled = self;
-    $("usRoles").innerHTML = roleList.map(function (r) {
-      var chk = u ? u.roles.indexOf(r) >= 0 : r === "staff";
-      return '<label><input type="checkbox" value="' + esc(r) + '"' + (chk ? " checked" : "") + (self && r === "admin" ? " disabled" : "") + "> " +
-        esc(roleLbl(r)) + (r === "admin" ? ' <span class="hint">(everything)</span>' : "") + "</label>";
-    }).join("");
-    var others = users.filter(function (k) { return !u || k.username !== u.username; });
-    $("usSee").innerHTML = others.length ? others.map(function (k) {
-      return '<label><input type="checkbox" value="' + esc(k.username) + '"' + (u && u.canSee.indexOf(k.username) >= 0 ? " checked" : "") + "> " +
-        esc(k.name) + (k.active ? "" : ' <span class="hint">(inactive)</span>') + "</label>";
-    }).join("") : '<span class="hint">No other users yet.</span>';
+    $("usLevel").value = u ? levelOfU(u) : "member"; $("usLevel").disabled = self;
+    fillHeads(u ? u.head || "" : "");
+    fillSees(u ? u.alsoSees || [] : []);
     $("usPw").value = u ? "" : genPw();
     $("usPwHead").textContent = u ? "Reset password" : "Temporary password";
     var b = $("usReset"); b.hidden = !u; b.textContent = "Reset password"; b.className = "btn ghost small"; b.dataset.armed = "";
@@ -2251,11 +2184,15 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       ? "Only if they forgot it: type or generate a temporary password, then select Reset password. They are signed out and must choose a new one."
       : "Give this to the person. They must choose their own password the first time they sign in.";
     $("usErr").textContent = "";
-    $("usStamp").textContent = u ? "Created " + fmtStamp(u.createdAt) + (u.updatedAt ? " · Updated " + fmtStamp(u.updatedAt) : "") + (self ? " · You cannot remove your own Admin role or deactivate yourself." : "") : "";
+    $("usStamp").textContent = u ? "Created " + fmtStamp(u.createdAt) + (u.updatedAt ? " · Updated " + fmtStamp(u.updatedAt) : "") + (self ? " · You cannot change your own level or deactivate yourself." : "") : "";
     syncUserForm();
     openDlg($("userDlg")); (u ? $("usName") : $("usUser")).focus();
   }
-  $("usRoles").addEventListener("change", syncUserForm);
+  $("usLevel").addEventListener("change", syncUserForm);
+  $("usTeam").addEventListener("change", function () {
+    fillHeads($("usHead").value);
+    fillSees(Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; }));
+  });
   $("usGen").addEventListener("click", function () { $("usPw").value = genPw(); });
   $("usCancel").addEventListener("click", function () { shutDlg($("userDlg")); editingUser = null; });
   function userCall(payload, doneMsg) {
@@ -2283,16 +2220,16 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   $("userForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var isNew = !editingUser;
-    var uname = $("usUser").value.trim().toLowerCase(), name = $("usName").value.trim(), pw = $("usPw").value.trim(), roles = pickedRoles();
+    var uname = $("usUser").value.trim().toLowerCase(), name = $("usName").value.trim(), pw = $("usPw").value.trim(), level = $("usLevel").value;
     if (!/^[a-z0-9._-]{3,30}$/.test(uname)) { $("usErr").textContent = "Username: 3–30 characters, using letters, numbers, dot, dash or underscore."; return; }
     if (!name) { $("usErr").textContent = "Enter the person's name."; return; }
-    if (!roles.length) { $("usErr").textContent = "Tick at least one role."; return; }
+    if (level !== "admin" && !$("usTeam").value.trim()) { $("usErr").textContent = "Choose the department."; return; }
     if (isNew && pw.length < 8) { $("usErr").textContent = "The temporary password must be at least 8 characters."; return; }
-    var see = Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; });
+    var see = level === "head" ? Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; }) : [];
     $("usErr").textContent = ""; $("usStamp").textContent = "Saving…";
     var renamed = !isNew && uname !== editingUser;
-    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), team: $("usTeam").value.trim(), name: name, roles: roles,
-      active: $("usActive").checked, canSee: roles.indexOf("admin") >= 0 ? [] : see, tempPassword: isNew ? pw : "" } },
+    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), team: $("usTeam").value.trim(), name: name, level: level,
+      head: level === "member" ? $("usHead").value : "", active: $("usActive").checked, alsoSees: see, tempPassword: isNew ? pw : "" } },
       isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in."
         : renamed ? "Username changed from " + editingUser + " to " + uname + ". Tell " + name + " to sign in with the new username (same password)." : "");
   });
