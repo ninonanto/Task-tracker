@@ -585,8 +585,8 @@ table.perm .xrole:hover { color: var(--crit); }
       <span class="dept-add"><input id="dNew" maxlength="40" placeholder="New department, e.g. Logistics"><button class="btn ghost small" id="dAdd" type="button">+ Add department</button></span>
     </div>
     <p class="hint">Departments group people for heads and for the Payments dashboard. <b>Rename</b> also updates everyone in it,
-      heads who may view it, and the department on its payments. <b>Remove</b> works only when nobody is in it (move people first);
-      old payments keep their department name so past spending is not lost.</p>
+      heads who may view it, and the department on its payments. <b>Remove</b> works only when nobody is in it (move people first), and asks where its payments go.
+      Names found only on old payments are listed at the end so you can move those payments too.</p>
     <div class="tblwrap" id="dList"><div class="empty">Loading…</div></div>
     <p class="hint" id="dMsg" aria-live="polite"></p>
   </section>
@@ -635,7 +635,7 @@ table.perm .xrole:hover { color: var(--crit); }
       <label class="f">Payment
         <select id="trPayment"><option value="advance">Cash advance, then settle</option><option value="reimburse">Pay first, then reimburse</option></select>
       </label>
-      <label class="f">Department<input id="trTeam" maxlength="40" list="teamsList" placeholder="e.g. Operations"></label>
+      <div class="f full"><span>Department(s)</span><div class="seelist cols" id="trTeams"></div><span class="hint" id="trTeamsHint"></span></div>
       <label class="f full">Place / stations<input id="trDest" maxlength="300" placeholder="Places, stations or supplier"></label>
       <label class="f full">People<input id="trTravellers" maxlength="200" list="people" placeholder="Names, separated by commas"></label>
       <label class="f">Start date<input id="trStart" type="date"></label>
@@ -776,7 +776,8 @@ table.perm .xrole:hover { color: var(--crit); }
       <label class="f">Name (as used for Owner and Travellers)<input id="usName" required maxlength="60" placeholder="e.g. Sok Somoun"></label>
       <label class="f">Level
         <select id="usLevel"><option value="member">Team member</option><option value="head">Head of department</option><option value="admin">Admin</option></select></label>
-      <label class="f">Department<input id="usTeam" maxlength="40" list="teamsList" placeholder="e.g. Technical"></label>
+      <div class="f full"><span>Department(s)</span><div class="seelist cols" id="usTeams"></div>
+        <span class="hint">Tick one or more. New departments are added in the Departments section.</span></div>
       <label class="f">Recovery email (optional)<input id="usEmail" type="email" maxlength="120" placeholder="name@example.com" autocapitalize="none" spellcheck="false"></label>
       <p class="hint full" id="usUserHint" hidden>To fix a typo, edit the username. The person then signs in with the new one (same password), and everything they created moves with it.</p>
       <label class="check full"><input type="checkbox" id="usActive" checked> Active (can sign in)</label>
@@ -912,7 +913,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("addForm").hidden = readOnly;
     $("tNew").hidden = !can("trips", "e");
     $("tReportsBtn").hidden = !can("reports", "v");
-    if (!$("aOwner").value) $("aOwner").value = me.name;
+    // Task owner: team members always own their tasks; heads give tasks to their team; Admins to anyone.
+    var member = (me.level || (me.admin ? "admin" : "member")) === "member";
+    $("aOwner").readOnly = member; $("eOwner").readOnly = member;
+    $("aOwner").title = $("eOwner").title = member ? "Your tasks are always yours. A head of department can give tasks to team members." : "";
+    if (member || !$("aOwner").value) $("aOwner").value = me.name;
     if (!viewAllowed(view)) showView(firstView());
     else if (!can("tasks", "v") && !can("trips", "v") && !isAdmin()) notice("Your roles do not open any tab yet. Ask an Admin to set your permissions.");
     if (me.mustChange) askNewPassword(true);
@@ -1275,6 +1280,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (readOnly) return;
     var title = $("aTitle").value.trim();
     if (!title) return;
+    if (!ownerOk($("aOwner").value.trim())) { notice("You can give tasks only to yourself or your team members: " + me.assignees.join(", ") + "."); return; }
     var now = Date.now();
     putTask({
       id: newId(), title: title, owner: $("aOwner").value.trim(), priority: $("aPriority").value,
@@ -1289,6 +1295,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   });
   ["q", "fOwner", "sort"].forEach(function (id) { $(id).addEventListener("input", render); });
   $("clear").addEventListener("click", function () { filter = ""; $("q").value = ""; $("fOwner").value = ""; render(); });
+
+  function ownerOk(name) {
+    if (!me || isAdmin() || !name || !Array.isArray(me.assignees)) return true;
+    return me.assignees.some(function (n) { return n.toLowerCase() === name.toLowerCase(); });
+  }
 
   function find(el) {
     var a = el.closest(".task"); if (!a) return null;
@@ -1332,6 +1343,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (tid && !knownTripIds().some(function (x) { return x.id === tid; })) {
       $("eStamp").textContent = "Trip " + tid + " does not exist. Check the Trip ID, or leave it empty.";
       $("eTrip").focus(); return;
+    }
+    var eo = $("eOwner").value.trim();
+    if (eo.toLowerCase() !== String(t.owner || "").toLowerCase() && !ownerOk(eo)) {
+      $("eStamp").textContent = "You can give tasks only to yourself or your team members: " + me.assignees.join(", ") + ".";
+      $("eOwner").focus(); return;
     }
     var n = Object.assign({}, t, {
       title: title, owner: $("eOwner").value.trim(), due: $("eDue").value, priority: $("ePriority").value,
@@ -1480,15 +1496,21 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     tasks.forEach(function (t) { if (t.owner) { names[t.owner] = 1; owners[t.owner] = 1; } });
     var opt = function (n) { return '<option value="' + esc(n) + '">'; };
     $("people").innerHTML = Object.keys(names).sort().map(opt).join("");
-    $("owners").innerHTML = Object.keys(owners).sort().map(opt).join("");
+    $("owners").innerHTML = (me && Array.isArray(me.assignees) ? me.assignees.slice() : Object.keys(owners)).sort().map(opt).join("");
     var tm = {};
     teamList.forEach(function (x) { tm[x] = 1; });
     people.forEach(function (p) { if (p.team) tm[p.team] = 1; });
-    trips.forEach(function (t) { if (t.team) tm[t.team] = 1; });
     $("teamsList").innerHTML = Object.keys(tm).sort().map(opt).join("");
   }
+  // A payment's departments as a list (one payment can be filed under several).
+  function listOf(v) {
+    var out = [];
+    String(v || "").split(",").forEach(function (x) { x = x.trim(); if (x && !out.some(function (y) { return y.toLowerCase() === x.toLowerCase(); })) out.push(x); });
+    return out;
+  }
+  function deptsOf(t) { var l = listOf(t.team); return l.length ? l : ["No department"]; }
   function allTeams() {
-    var tm = {}; trips.forEach(function (t) { tm[t.team || "No department"] = 1; });
+    var tm = {}; trips.forEach(function (t) { deptsOf(t).forEach(function (d) { tm[d] = 1; }); });
     return Object.keys(tm).sort();
   }
 
@@ -1526,7 +1548,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     return trips.filter(function (t) {
       if (ty && t.type !== ty) return false;
       if (pu && t.purposeType !== pu) return false;
-      if (tm && (t.team || "No department") !== tm) return false;
+      if (tm && deptsOf(t).indexOf(tm) < 0) return false;
       if (per) {
         var d = t.start || t.end || "";
         if (per.indexOf("y:") === 0 ? d.slice(0, 4) !== per.slice(2) : quarterOf(d) !== per.slice(2)) return false;
@@ -1684,7 +1706,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   var TEAM_COLORS = ["#1f2a44", "#e96500", "#0b6e75", "#7a5ab8", "#2e7d32", "#b3362b", "#8a8f98", "#c48a00"];
   function groupVal(t, k) {
     if (k === "payment") return PAYLBL[t.payment] || "Other";
-    if (k === "team") return t.team || "No department";
+    if (k === "team") return deptsOf(t);
     if (k === "purposeType") return t.purposeType || "Mission/Trip";
     return t[k] || "Other";
   }
@@ -1692,9 +1714,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function dashGroup(base, g) {
     var m = {};
     base.forEach(function (t) {
-      var k = groupVal(t, g[0]), c = calc(t);
-      if (!m[k]) m[k] = { b: 0, s: 0, n: 0 };
-      m[k].b += Number(t.budget) || 0; m[k].s += c.actual; m[k].n++;
+      var ks = [].concat(groupVal(t, g[0])), c = calc(t), share = 1 / ks.length;   // several departments: split evenly
+      ks.forEach(function (k) {
+        if (!m[k]) m[k] = { b: 0, s: 0, n: 0 };
+        m[k].b += (Number(t.budget) || 0) * share; m[k].s += c.actual * share; m[k].n++;
+      });
     });
     var rows = Object.keys(m).map(function (k) { return { k: k, b: r2(m[k].b), s: r2(m[k].s), n: m[k].n }; })
       .sort(function (a, b) { return (b.s - a.s) || (b.b - a.b) || (a.k < b.k ? -1 : 1); });
@@ -1743,15 +1767,15 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     return head + '<div class="pie">' + svg + list + "</div></div>";
   }
   function monthlyChart(base) {
-    var keyFn = monthBy === "team" ? function (t) { return t.team || "No department"; } : function (t) { return PAYLBL[t.payment] || "Other"; };
+    var keyFn = monthBy === "team" ? function (t) { return deptsOf(t); } : function (t) { return [PAYLBL[t.payment] || "Other"]; };
     var colorFn = monthBy === "team" ? teamColor : function (g) { return PAY_COLORS[g] || "#8a8f98"; };
     var months = monthKeys(), data = {}, set = {};
     months.forEach(function (k) { data[k] = {}; });
     baseExpenses(base).forEach(function (e) {
       var k = (e.x.date || "").slice(0, 7);
       if (!data[k]) return;
-      var g = keyFn(e.t); set[g] = 1;
-      data[k][g] = (data[k][g] || 0) + (Number(e.x.usd) || 0);
+      var gs = keyFn(e.t), share = 1 / gs.length;
+      gs.forEach(function (g) { set[g] = 1; data[k][g] = (data[k][g] || 0) + (Number(e.x.usd) || 0) * share; });
     });
     var groups = Object.keys(set).sort();
     var head = '<div class="dcard span2 dchart"><div class="dhead"><h3>Monthly spending <span class="hint">(last 6 months)</span></h3>' +
@@ -1793,7 +1817,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return { k: L.label, color: LINE_COLORS[L.key], v: r2(ex.filter(function (e) { return lineOf(e.x.category) === L.key; }).reduce(function (s, e) { return s + (Number(e.x.usd) || 0); }, 0)) };
     });
     var tm = {};
-    ex.forEach(function (e) { var k = e.t.team || "No department"; tm[k] = (tm[k] || 0) + (Number(e.x.usd) || 0); });
+    ex.forEach(function (e) { var ks = deptsOf(e.t); ks.forEach(function (k) { tm[k] = (tm[k] || 0) + (Number(e.x.usd) || 0) / ks.length; }); });
     var byTeam = Object.keys(tm).map(function (k) { return { k: k, v: r2(tm[k]), color: teamColor(k) }; });
     $("dBody").innerHTML = '<div class="dgrid">' + DASH_GROUPS.map(function (g) { return dashGroup(base, g); }).join("") +
       pieCard("Spent by type", byLine, "Nothing marked Done in these filters yet.") +
@@ -1889,7 +1913,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("trPurpose").value = t ? t.purpose : "";
     $("trPurposeType").value = t ? (t.purposeType || "Mission/Trip") : "Mission/Trip";
     $("trType").value = t ? t.type : "Audit";
-    $("trTeam").value = t ? (t.team || "") : (me && me.team ? me.team : "");
+    fillTripDept(t);
     $("trPayment").value = t ? t.payment : "advance";
     $("trDest").value = t ? t.destination : "";
     $("trTravellers").value = t ? t.travellers : (me ? me.name : "");
@@ -1936,7 +1960,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var t = {
       id: old ? old.id : nextTripId(start ? Number(start.slice(0, 4)) : new Date().getFullYear()),
       purpose: purpose, type: $("trType").value, payment: $("trPayment").value,
-      purposeType: $("trPurposeType").value, team: $("trTeam").value.trim(), bOther: r2($("trBO").value),
+      purposeType: $("trPurposeType").value, teams: pickedTripTeams(), bOther: r2($("trBO").value),
       destination: $("trDest").value.trim(), travellers: $("trTravellers").value.trim(),
       start: start, end: end, advance: adv ? r2($("trAdvance").value) : 0,
       bTransport: r2($("trBT").value), bMeal: r2($("trBM").value), bAccom: r2($("trBA").value), budget: budgetTotal(),
@@ -2104,39 +2128,82 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (pending > 0) return;
     users = Array.isArray(j.users) ? j.users : [];
     if (Array.isArray(j.teams)) { teamList = j.teams; updatePeopleLists(); }
+    if (j.deptPayments) deptPay = j.deptPayments;
     usersLoaded = true;
     renderUsers(); renderDepts();
   }
 
+  // Payment form: Admins tick any departments on the list; everyone else ticks among their own departments.
+  function pickedTripTeams() { return Array.prototype.map.call(document.querySelectorAll("#trTeams input:checked"), function (i) { return i.value; }); }
+  function fillTripDept(t) {
+    var myTeams = (me && me.teams && me.teams.length) ? me.teams : listOf(me && me.team);
+    var cur = t ? listOf(t.team) : myTeams.slice(0, 1);
+    var lc = function (x) { return String(x).toLowerCase(); };
+    var opts = isAdmin() ? teamList.slice().sort() : myTeams.slice();
+    cur.forEach(function (d) { if (!opts.some(function (o) { return lc(o) === lc(d); })) opts.push(d); });   // keep what the payment already has
+    var only = !isAdmin() && opts.length <= 1;
+    $("trTeams").innerHTML = opts.length ? opts.map(function (d) {
+      var on = cur.some(function (c) { return lc(c) === lc(d); }) || only;
+      var stray = isAdmin() && !teamList.some(function (x) { return lc(x) === lc(d); });
+      return '<label><input type="checkbox" value="' + esc(d) + '"' + (on ? " checked" : "") + (only ? " disabled" : "") + "> " + esc(d) +
+        (stray ? ' <span class="hint">(not on the list)</span>' : "") + "</label>";
+    }).join("") : '<span class="hint">No department yet – ask an Admin to set yours.</span>';
+    $("trTeamsHint").textContent = isAdmin() ? "Tick one or more." : only ? "Your department." : "Tick one or more of your departments.";
+  }
+
   /* ----- departments ----- */
-  var renamingDept = null;
+  var renamingDept = null, removingDept = null, movingDept = null, deptPay = {};
   function deptMsg(t, warn) { $("dMsg").textContent = t || ""; $("dMsg").className = "hint" + (warn ? " unsaved" : ""); }
+  function payCount(name) {
+    var n = 0, low = String(name).toLowerCase();
+    Object.keys(deptPay).forEach(function (k) { if (k.toLowerCase() === low) n += deptPay[k]; });
+    return n;
+  }
+  function deptOptions(except) {
+    return '<option value="">— No department —</option>' + teamList.filter(function (d) { return d.toLowerCase() !== String(except).toLowerCase(); }).sort()
+      .map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + "</option>"; }).join("");
+  }
+  function moveBox(name, kind) {   // kind: "remove" (a department on the list) or "move" (a name only on payments)
+    var n = payCount(name);
+    return '<span class="dept-ren">' + (n ? "Move its " + n + (n === 1 ? " payment" : " payments") + ' to <select data-dmove-to>' + deptOptions(name) + "</select>" : "") +
+      '<button class="btn danger small" type="button" data-d' + kind + '-ok="' + esc(name) + '">' + (kind === "remove" ? "Confirm remove" : "Move payments") + "</button>" +
+      '<button class="btn ghost small" type="button" data-dcancel>Cancel</button></span>';
+  }
   function renderDepts() {
     var box = $("dList");
     if (!usersLoaded) { box.innerHTML = '<div class="empty">Loading…</div>'; return; }
-    if (!teamList.length) { box.innerHTML = '<div class="empty">No departments yet. Add one above.</div>'; return; }
-    box.innerHTML = '<table class="ut dt"><thead><tr><th>Department</th><th>Head(s)</th><th>People</th><th>Viewed by other heads</th><th></th></tr></thead><tbody>' +
-      teamList.slice().sort().map(function (d) {
-        var low = d.toLowerCase();
-        var inIt = users.filter(function (u) { return (u.team || "").toLowerCase() === low; });
-        var heads = inIt.filter(function (u) { return levelOfU(u) === "head"; }).map(function (u) { return u.name; });
-        var viewers = users.filter(function (u) { return levelOfU(u) === "head" && (u.alsoSees || []).some(function (x) { return x.toLowerCase() === low; }); }).map(function (u) { return u.name; });
-        var name = renamingDept === d
-          ? '<span class="dept-ren"><input data-dren-in value="' + esc(d) + '" maxlength="40"><button class="btn small" type="button" data-dren-save="' + esc(d) + '">Save</button><button class="btn ghost small" type="button" data-dren-cancel>Cancel</button></span>'
-          : "<b>" + esc(d) + "</b>";
-        return "<tr><td>" + name + "</td><td>" + (heads.length ? esc(heads.join(", ")) : '<span class="hint">—</span>') + "</td><td>" + inIt.length +
-          (inIt.filter(function (u) { return !u.active; }).length ? ' <span class="hint">(incl. ' + inIt.filter(function (u) { return !u.active; }).length + " off)</span>" : "") + "</td><td>" +
-          (viewers.length ? esc(viewers.join(", ")) : '<span class="hint">—</span>') + '</td><td class="acts">' +
-          (renamingDept === d ? "" : '<button class="btn ghost small" type="button" data-dren="' + esc(d) + '">Rename</button> ' +
-            '<button class="btn ghost small" type="button" data-drm="' + esc(d) + '"' + (inIt.length ? ' title="Move its people to another department first"' : "") + ">Remove</button>") +
-          "</td></tr>";
-      }).join("") + "</tbody></table>";
+    var known = teamList.map(function (d) { return d.toLowerCase(); });
+    var stray = Object.keys(deptPay).filter(function (k) { return known.indexOf(k.toLowerCase()) < 0; }).sort();
+    if (!teamList.length && !stray.length) { box.innerHTML = '<div class="empty">No departments yet. Add one above.</div>'; return; }
+    var rows = teamList.slice().sort().map(function (d) {
+      var low = d.toLowerCase();
+      var inIt = users.filter(function (u) { return teamsOfU(u).some(function (x) { return x.toLowerCase() === low; }); });
+      var off = inIt.filter(function (u) { return !u.active; }).length;
+      var heads = inIt.filter(function (u) { return levelOfU(u) === "head"; }).map(function (u) { return u.name; });
+      var viewers = users.filter(function (u) { return levelOfU(u) === "head" && (u.alsoSees || []).some(function (x) { return x.toLowerCase() === low; }); }).map(function (u) { return u.name; });
+      var name = renamingDept === d
+        ? '<span class="dept-ren"><input data-dren-in value="' + esc(d) + '" maxlength="40"><button class="btn small" type="button" data-dren-save="' + esc(d) + '">Save</button><button class="btn ghost small" type="button" data-dcancel>Cancel</button></span>'
+        : "<b>" + esc(d) + "</b>";
+      var acts = renamingDept === d ? "" : removingDept === d ? moveBox(d, "remove")
+        : '<button class="btn ghost small" type="button" data-dren="' + esc(d) + '">Rename</button> ' +
+          '<button class="btn ghost small" type="button" data-drm="' + esc(d) + '">Remove</button>';
+      return "<tr><td>" + name + "</td><td>" + (heads.length ? esc(heads.join(", ")) : '<span class="hint">—</span>') + "</td><td>" + inIt.length +
+        (off ? ' <span class="hint">(incl. ' + off + " off)</span>" : "") + "</td><td>" + payCount(d) + "</td><td>" +
+        (viewers.length ? esc(viewers.join(", ")) : '<span class="hint">—</span>') + '</td><td class="acts">' + acts + "</td></tr>";
+    });
+    stray.forEach(function (k) {
+      rows.push('<tr class="inactive"><td><b>' + esc(k) + '</b><br><span class="hint">not on the list – only on old payments</span></td><td><span class="hint">—</span></td><td>0</td><td>' +
+        deptPay[k] + '</td><td><span class="hint">—</span></td><td class="acts">' +
+        (movingDept === k ? moveBox(k, "move") : '<button class="btn ghost small" type="button" data-dmv="' + esc(k) + '">Move payments</button>') + "</td></tr>");
+    });
+    box.innerHTML = '<table class="ut dt"><thead><tr><th>Department</th><th>Head(s)</th><th>People</th><th>Payments</th><th>Viewed by other heads</th><th></th></tr></thead><tbody>' +
+      rows.join("") + "</tbody></table>";
     var inp = box.querySelector("[data-dren-in]"); if (inp) { inp.focus(); inp.select(); }
   }
   function deptCall(payload, okMsg) {
     deptMsg("Saving…"); setSync("busy", "Saving…");
     return api(payload).then(function (j) {
-      renamingDept = null; applyUsers(j); setSync("ok", "Saved to Google Sheet at " + timeNow()); deptMsg(okMsg);
+      renamingDept = null; removingDept = null; movingDept = null; applyUsers(j); setSync("ok", "Saved to Google Sheet at " + timeNow()); deptMsg(okMsg);
     }).catch(function (err) {
       if (err && /^(auth|must_change)$/.test(err.code)) { handleError(err, "Saving"); return; }
       setSync("err", "Not saved at " + timeNow());
@@ -2153,8 +2220,20 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   $("dNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addDept(); } });
   $("dList").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.dren) { renamingDept = b.dataset.dren; deptMsg(""); renderDepts(); return; }
-    if (b.hasAttribute("data-dren-cancel")) { renamingDept = null; renderDepts(); return; }
+    if (b.dataset.dren) { renamingDept = b.dataset.dren; removingDept = movingDept = null; deptMsg(""); renderDepts(); return; }
+    if (b.hasAttribute("data-dcancel")) { renamingDept = removingDept = movingDept = null; deptMsg(""); renderDepts(); return; }
+    var sel = b.closest("td") && b.closest("td").querySelector("[data-dmove-to]");
+    if (b.dataset.dmv) { movingDept = b.dataset.dmv; renamingDept = removingDept = null; deptMsg("Choose where these payments go."); renderDepts(); return; }
+    if (b.dataset.dmoveOk) {
+      var to2 = sel ? sel.value : "";
+      deptCall({ action: "dept_save", op: "move_payments", name: b.dataset.dmoveOk, moveTo: to2 }, "Payments filed under " + b.dataset.dmoveOk + " moved to " + (to2 || "no department") + ".");
+      return;
+    }
+    if (b.dataset.dremoveOk) {
+      var d2 = b.dataset.dremoveOk, to3 = sel ? sel.value : "";
+      deptCall({ action: "dept_save", op: "remove", name: d2, moveTo: to3 }, "Department " + d2 + " removed" + (payCount(d2) ? "; its payments moved to " + (to3 || "no department") : "") + ".");
+      return;
+    }
     if (b.dataset.drenSave) {
       var from = b.dataset.drenSave, to = $("dList").querySelector("[data-dren-in]").value.trim();
       if (!to || to === from) { renamingDept = null; renderDepts(); return; }
@@ -2162,10 +2241,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return;
     }
     if (b.dataset.drm) {
-      var d = b.dataset.drm, n = users.filter(function (u) { return (u.team || "").toLowerCase() === d.toLowerCase(); }).length;
+      var d = b.dataset.drm, n = users.filter(function (u) { return teamsOfU(u).some(function (x) { return x.toLowerCase() === d.toLowerCase(); }); }).length;
       if (n) { deptMsg(d + " still has " + n + (n === 1 ? " person" : " people") + ". Edit them in Users and pick another department first.", true); return; }
-      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm remove"; b.className = "btn danger small"; return; }
-      deptCall({ action: "dept_save", op: "remove", name: d }, "Department " + d + " removed.");
+      removingDept = d; renamingDept = movingDept = null;
+      deptMsg(payCount(d) ? "Choose where its payments go, then Confirm remove." : "Select Confirm remove to remove " + d + ".");
+      renderDepts();
     }
   });
   $("dList").addEventListener("keydown", function (e) {
@@ -2198,7 +2278,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
         return '<tr data-u="' + esc(u.username) + '"' + (u.active ? "" : ' class="inactive"') + "><td><b>" + esc(u.name) + "</b>" +
           (me && u.username === me.username ? ' <span class="hint">(you)</span>' : "") + "</td><td>" + esc(u.username) + "</td><td>" +
           rolePill(lv) + "</td><td>" +
-          (u.team ? esc(u.team) : '<span class="hint">—</span>') + "</td><td>" +
+          (teamsOfU(u).length ? esc(teamsOfU(u).join(", ")) : '<span class="hint">—</span>') + "</td><td>" +
           (lv === "admin" ? '<span class="hint">everyone</span>'
             : lv === "head" ? ((u.alsoSees || []).length ? "Also views " + esc(u.alsoSees.join(", ")) : '<span class="hint">own department</span>')
             : (u.head ? esc(userName(u.head)) : '<span class="hint">no head set</span>')) + "</td><td>" +
@@ -2230,17 +2310,28 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     head: "Sees and changes their own items and those of their department's team members. Tick other departments below to let them view those too.",
     member: "Sees and changes only their own tasks and payments. Their head of department sees them too."
   };
+  function pickedUserTeams() { return Array.prototype.map.call(document.querySelectorAll("#usTeams input:checked"), function (i) { return i.value; }); }
+  function fillUserTeams(picked) {
+    var lc = function (x) { return String(x).toLowerCase(); };
+    var opts = teamList.slice().sort();
+    picked.forEach(function (d) { if (!opts.some(function (o) { return lc(o) === lc(d); })) opts.push(d); });
+    $("usTeams").innerHTML = opts.length ? opts.map(function (d) {
+      return '<label><input type="checkbox" value="' + esc(d) + '"' + (picked.some(function (p) { return lc(p) === lc(d); }) ? " checked" : "") + "> " + esc(d) + "</label>";
+    }).join("") : '<span class="hint">No departments yet. Add them in the Departments section first.</span>';
+  }
+  function teamsOfU(u) { return (u.teams && u.teams.length) ? u.teams : listOf(u.team); }
   function fillHeads(sel) {
-    var dep = $("usTeam").value.trim().toLowerCase();
+    var mine = pickedUserTeams().map(function (x) { return x.toLowerCase(); });
+    var near = function (k) { return teamsOfU(k).some(function (d) { return mine.indexOf(d.toLowerCase()) >= 0; }) ? 0 : 1; };
     var heads = users.filter(function (k) { return levelOfU(k) === "head" && k.active && k.username !== editingUser; });
-    heads.sort(function (a, b) { var x = (a.team || "").toLowerCase() === dep ? 0 : 1, y = (b.team || "").toLowerCase() === dep ? 0 : 1; return x - y || (a.name < b.name ? -1 : 1); });
+    heads.sort(function (a, b) { return near(a) - near(b) || (a.name < b.name ? -1 : 1); });
     $("usHead").innerHTML = '<option value="">— No head —</option>' + heads.map(function (k) {
       return '<option value="' + esc(k.username) + '"' + (k.username === sel ? " selected" : "") + ">" + esc(k.name) + (k.team ? " · " + esc(k.team) : "") + "</option>";
     }).join("");
   }
   function fillSees(picked) {
-    var own = $("usTeam").value.trim().toLowerCase();
-    var deps = teamList.filter(function (d) { return d.toLowerCase() !== own; });
+    var own = pickedUserTeams().map(function (x) { return x.toLowerCase(); });
+    var deps = teamList.filter(function (d) { return own.indexOf(d.toLowerCase()) < 0; });
     $("usSee").innerHTML = deps.length ? deps.map(function (d) {
       return '<label><input type="checkbox" value="' + esc(d) + '"' + (picked.indexOf(d) >= 0 ? " checked" : "") + "> " + esc(d) + "</label>";
     }).join("") : '<span class="hint">No other departments yet.</span>';
@@ -2257,7 +2348,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("usTitle").textContent = u ? "Edit user · " + u.username : "New user";
     $("usUser").value = u ? u.username : ""; $("usUserHint").hidden = !u;
     $("usEmail").value = u ? (u.email || "") : "";
-    $("usTeam").value = u ? (u.team || "") : "";
+    fillUserTeams(u ? teamsOfU(u) : []);
     $("usName").value = u ? u.name : "";
     $("usActive").checked = u ? u.active : true; $("usActive").disabled = self;
     $("usLevel").value = u ? levelOfU(u) : "member"; $("usLevel").disabled = self;
@@ -2275,7 +2366,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     openDlg($("userDlg")); (u ? $("usName") : $("usUser")).focus();
   }
   $("usLevel").addEventListener("change", syncUserForm);
-  $("usTeam").addEventListener("change", function () {
+  $("usTeams").addEventListener("change", function () {
     fillHeads($("usHead").value);
     fillSees(Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; }));
   });
@@ -2309,12 +2400,12 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var uname = $("usUser").value.trim().toLowerCase(), name = $("usName").value.trim(), pw = $("usPw").value.trim(), level = $("usLevel").value;
     if (!/^[a-z0-9._-]{3,30}$/.test(uname)) { $("usErr").textContent = "Username: 3–30 characters, using letters, numbers, dot, dash or underscore."; return; }
     if (!name) { $("usErr").textContent = "Enter the person's name."; return; }
-    if (level !== "admin" && !$("usTeam").value.trim()) { $("usErr").textContent = "Choose the department."; return; }
+    if (level !== "admin" && !pickedUserTeams().length) { $("usErr").textContent = "Tick at least one department."; return; }
     if (isNew && pw.length < 8) { $("usErr").textContent = "The temporary password must be at least 8 characters."; return; }
     var see = level === "head" ? Array.prototype.map.call(document.querySelectorAll("#usSee input:checked"), function (i) { return i.value; }) : [];
     $("usErr").textContent = ""; $("usStamp").textContent = "Saving…";
     var renamed = !isNew && uname !== editingUser;
-    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), team: $("usTeam").value.trim(), name: name, level: level,
+    userCall({ action: "user_save", user: { isNew: isNew, username: isNew ? uname : editingUser, newUsername: uname, email: $("usEmail").value.trim(), teams: pickedUserTeams(), name: name, level: level,
       head: level === "member" ? $("usHead").value : "", active: $("usActive").checked, alsoSees: see, tempPassword: isNew ? pw : "" } },
       isNew ? "User " + name + " (" + uname + ") created. Temporary password: " + pw + " — give it to them; they choose their own when they sign in."
         : renamed ? "Username changed from " + editingUser + " to " + uname + ". Tell " + name + " to sign in with the new username (same password)." : "");
@@ -2358,7 +2449,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function inP(d, p) { return !!d && d >= p.from && d <= p.to; }
   function reportData() {
     var p = period(), ty = $("rType").value, pu = $("rPurpose").value, tm = $("rTeam").value;
-    var tripOk = function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No department") === tm); };
+    var tripOk = function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || deptsOf(t).indexOf(tm) >= 0); };
     var tripById = {}; trips.forEach(function (t) { tripById[t.id] = t; });
     var exIn = spendLines().filter(function (x) { var t = tripById[x.tripId]; return t && tripOk(t) && inP(x.date, p); });
     var withEx = {}; exIn.forEach(function (x) { withEx[x.tripId] = 1; });
@@ -2412,14 +2503,14 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     // by purpose, payment type and department
     var grp = function (keyFn) {
       var m = {};
-      R.tIn.forEach(function (t) { var k = keyFn(t); if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].b += Number(t.budget) || 0; m[k].n++; });
-      R.exIn.forEach(function (x) { var t = R.tripById[x.tripId]; if (!t) return; var k = keyFn(t); if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].s += Number(x.usd) || 0; });
+      R.tIn.forEach(function (t) { var ks = [].concat(keyFn(t)); ks.forEach(function (k) { if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].b += (Number(t.budget) || 0) / ks.length; m[k].n++; }); });
+      R.exIn.forEach(function (x) { var t = R.tripById[x.tripId]; if (!t) return; var ks = [].concat(keyFn(t)); ks.forEach(function (k) { if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].s += (Number(x.usd) || 0) / ks.length; }); });
       return Object.keys(m).sort().map(function (k) { return "<tr>" + td(esc(k)) + td(m[k].n, "n") + td(usd(m[k].b), "n") + td(usd(m[k].s), "n") + varCell(r2(m[k].b), r2(m[k].s)) + "</tr>"; });
     };
     var gh = [{ t: "" }, { t: "Payments", n: 1 }, { t: "Amount", n: 1 }, { t: "Spent", n: 1 }, { t: "Still planned", n: 1 }];
     h += "<h3>By purpose</h3>" + tbl(gh, grp(function (t) { return t.purposeType || "Mission/Trip"; }));
     h += '<div class="two"><div><h3>By payment type</h3>' + tbl(gh, grp(function (t) { return PAYLBL[t.payment] || "Other"; })) +
-      '</div><div><h3>By department</h3>' + tbl(gh, grp(function (t) { return t.team || "No department"; })) + "</div></div>";
+      '</div><div><h3>By department</h3>' + tbl(gh, grp(function (t) { return deptsOf(t); })) + "</div></div>";
 
     // by payment
     var trows = R.tIn.slice().sort(function (a, b) { return (a.start || "") < (b.start || "") ? -1 : 1; }).map(function (t) {
@@ -2444,7 +2535,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function outstandingHtml() {
     var ty = $("rType").value, pu = $("rPurpose").value, tm = $("rTeam").value;
-    var open = trips.filter(function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No department") === tm) && t.status !== "paid"; });
+    var open = trips.filter(function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || deptsOf(t).indexOf(tm) >= 0) && t.status !== "paid"; });
     var since = function (d) { return d ? Math.max(0, -dayDiff(d)) : null; };
     var days = function (n, warnAt) { return n === null ? td("–", "n") : td(n + (n === 1 ? " day" : " days"), "n" + (warnAt && n > warnAt ? " neg" : "")); };
     var h = repHead("Outstanding Payments", "As of " + fmtDate(todayStr()) + (pu ? " · " + pu : " · All purposes") + (ty ? " · " + ty : "") + (tm ? " · " + tm : ""));
