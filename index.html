@@ -163,7 +163,9 @@ dialog h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 12px;
 .sync .dot.ok::before { background: var(--ok); }
 .sync .dot.busy::before { background: var(--warn); }
 .sync .dot.err::before { background: var(--crit); }
-.sync #refresh { margin-left: auto; }
+.sync #refresh, .sync #sheetLink:not([hidden]) { margin-left: auto; }
+.sync #sheetLink:not([hidden]) + #refresh { margin-left: 0; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .err-text { color: var(--crit); font-size: 13px; min-height: 1.2em; margin: 8px 0 0; }
 
 /* ---------- tabs ---------- */
@@ -334,6 +336,10 @@ label.check { display: flex; flex-direction: row; gap: 8px; align-items: center;
 .pwrow input { flex: 1; }
 .upanel { display: flex; flex-direction: column; gap: 10px; }
 .upanel .hint b { color: var(--ink); }
+.dept-add { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; }
+.dept-add input, .dept-ren input { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; min-width: 200px; }
+.dept-ren { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+table.dt td.acts { text-align: right; white-space: nowrap; }
 .sect { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
 .sect h2 { font-family: var(--font-display); font-size: 21px; margin: 0; }
 .sect .ctl { justify-content: flex-end; }
@@ -358,7 +364,7 @@ table.perm .xrole { border: 0; background: transparent; color: var(--muted); cur
 table.perm .xrole:hover { color: var(--crit); }
 .newrole { display: flex; gap: 6px; align-items: center; }
 .newrole input { width: 160px; padding: 5px 8px; font-size: 13px; }
-#permMsg.unsaved { color: var(--warn); font-weight: 600; }
+#permMsg.unsaved, #dMsg.unsaved { color: var(--warn); font-weight: 600; }
 .linkbtn { border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; padding: 0; font: inherit; font-size: 13px; }
 .ok-text { color: var(--ok); font-size: 13px; font-weight: 600; min-height: 1em; margin: 6px 0 0; }
 .pwsec { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
@@ -446,6 +452,7 @@ table.perm .xrole:hover { color: var(--crit); }
   <div class="sync">
     <span class="who" id="who" hidden></span>
     <span id="syncState" class="dot">Connecting…</span>
+    <a class="btn ghost small" id="sheetLink" href="#" target="_blank" rel="noopener" hidden title="Opens the Google Sheet behind this tracker (Admins only)">📊 Google Sheet</a>
     <button class="btn ghost small" id="refresh" type="button">Refresh</button>
     <button class="btn ghost small" id="pwBtn" type="button" hidden>My account</button>
     <button class="btn ghost small" id="signOut" type="button" hidden>Sign out</button>
@@ -563,6 +570,7 @@ table.perm .xrole:hover { color: var(--crit); }
 <div class="view" id="viewUsers" hidden>
   <section class="panel upanel">
     <div class="sect"><h2>👤 Users</h2><button class="btn alt" id="uNew" type="button">+ Add user</button></div>
+    <p class="hint">The data lives in the Google Sheet: use <b>📊 Google Sheet</b> at the top to open it (Admins only; you need access to the Sheet in Google Drive).</p>
     <p class="hint">Three levels, for both Tasks and Payments.
       <b>Admin</b>: sees and changes everything, manages users (can add other Admins and change any username).
       <b>Head of department</b>: sees and changes their own items and their team members' items (people in their department, or assigned to them); other departments only if an Admin ticks them (view only).
@@ -570,6 +578,17 @@ table.perm .xrole:hover { color: var(--crit); }
     <div class="tools"><label class="f grow">Search<input id="uq" type="search" placeholder="Name, username, level or department"></label></div>
     <div class="count" id="uCount"></div>
     <div class="tblwrap" id="uList" aria-live="polite"><div class="empty">Loading users…</div></div>
+  </section>
+
+  <section class="panel upanel" id="deptP">
+    <div class="sect"><h2>🏢 Departments</h2>
+      <span class="dept-add"><input id="dNew" maxlength="40" placeholder="New department, e.g. Logistics"><button class="btn ghost small" id="dAdd" type="button">+ Add department</button></span>
+    </div>
+    <p class="hint">Departments group people for heads and for the Payments dashboard. <b>Rename</b> also updates everyone in it,
+      heads who may view it, and the team on its payments. <b>Remove</b> works only when nobody is in it (move people first);
+      old payments keep their team name so past spending is not lost.</p>
+    <div class="tblwrap" id="dList"><div class="empty">Loading…</div></div>
+    <p class="hint" id="dMsg" aria-live="polite"></p>
   </section>
 
 </div>
@@ -884,6 +903,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("who").innerHTML = esc(me.name) + ' <span class="pill role-' + lv + '">' + esc(LL[lv] || lv) + (me.team && lv !== "admin" ? " · " + esc(me.team) : "") + "</span>" +
       (lv === "head" && (me.alsoSees || []).length ? ' <span class="hint">also views ' + esc(me.alsoSees.join(", ")) + "</span>" : "");
     $("who").hidden = false; $("pwBtn").hidden = false; $("signOut").hidden = false;
+    var sl = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(me.sheetUrl || "") ? me.sheetUrl : "";
+    $("sheetLink").hidden = !(isAdmin() && sl); if (sl) $("sheetLink").href = sl;
     $("tabUsers").hidden = !isAdmin();
     $("tabTasks").hidden = !can("tasks", "v");
     $("tabTrips").hidden = !can("trips", "v");
@@ -907,7 +928,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     try { sessionStorage.removeItem(TOKEN_STORE); sessionStorage.removeItem(LAST_STORE); } catch (x) {}
     tasks = []; trips = []; expenses = []; docs = []; users = [];
     loaded = false; tripsLoaded = false; usersLoaded = false;
-    $("who").hidden = true; $("pwBtn").hidden = true; $("signOut").hidden = true; $("tabUsers").hidden = true;
+    $("who").hidden = true; $("pwBtn").hidden = true; $("signOut").hidden = true; $("tabUsers").hidden = true; $("sheetLink").hidden = true;
     ["dlg", "tripDlg", "expDlg", "docDlg", "userDlg", "pwDlg"].forEach(function (id) { if ($(id).open) shutDlg($(id)); });
     showView("tasks"); render();
     setSync("err", "Signed out");
@@ -2084,8 +2105,73 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     users = Array.isArray(j.users) ? j.users : [];
     if (Array.isArray(j.teams)) { teamList = j.teams; updatePeopleLists(); }
     usersLoaded = true;
-    renderUsers();
+    renderUsers(); renderDepts();
   }
+
+  /* ----- departments ----- */
+  var renamingDept = null;
+  function deptMsg(t, warn) { $("dMsg").textContent = t || ""; $("dMsg").className = "hint" + (warn ? " unsaved" : ""); }
+  function renderDepts() {
+    var box = $("dList");
+    if (!usersLoaded) { box.innerHTML = '<div class="empty">Loading…</div>'; return; }
+    if (!teamList.length) { box.innerHTML = '<div class="empty">No departments yet. Add one above.</div>'; return; }
+    box.innerHTML = '<table class="ut dt"><thead><tr><th>Department</th><th>Head(s)</th><th>People</th><th>Viewed by other heads</th><th></th></tr></thead><tbody>' +
+      teamList.slice().sort().map(function (d) {
+        var low = d.toLowerCase();
+        var inIt = users.filter(function (u) { return (u.team || "").toLowerCase() === low; });
+        var heads = inIt.filter(function (u) { return levelOfU(u) === "head"; }).map(function (u) { return u.name; });
+        var viewers = users.filter(function (u) { return levelOfU(u) === "head" && (u.alsoSees || []).some(function (x) { return x.toLowerCase() === low; }); }).map(function (u) { return u.name; });
+        var name = renamingDept === d
+          ? '<span class="dept-ren"><input data-dren-in value="' + esc(d) + '" maxlength="40"><button class="btn small" type="button" data-dren-save="' + esc(d) + '">Save</button><button class="btn ghost small" type="button" data-dren-cancel>Cancel</button></span>'
+          : "<b>" + esc(d) + "</b>";
+        return "<tr><td>" + name + "</td><td>" + (heads.length ? esc(heads.join(", ")) : '<span class="hint">—</span>') + "</td><td>" + inIt.length +
+          (inIt.filter(function (u) { return !u.active; }).length ? ' <span class="hint">(incl. ' + inIt.filter(function (u) { return !u.active; }).length + " off)</span>" : "") + "</td><td>" +
+          (viewers.length ? esc(viewers.join(", ")) : '<span class="hint">—</span>') + '</td><td class="acts">' +
+          (renamingDept === d ? "" : '<button class="btn ghost small" type="button" data-dren="' + esc(d) + '">Rename</button> ' +
+            '<button class="btn ghost small" type="button" data-drm="' + esc(d) + '"' + (inIt.length ? ' title="Move its people to another department first"' : "") + ">Remove</button>") +
+          "</td></tr>";
+      }).join("") + "</tbody></table>";
+    var inp = box.querySelector("[data-dren-in]"); if (inp) { inp.focus(); inp.select(); }
+  }
+  function deptCall(payload, okMsg) {
+    deptMsg("Saving…"); setSync("busy", "Saving…");
+    return api(payload).then(function (j) {
+      renamingDept = null; applyUsers(j); setSync("ok", "Saved to Google Sheet at " + timeNow()); deptMsg(okMsg);
+    }).catch(function (err) {
+      if (err && /^(auth|must_change)$/.test(err.code)) { handleError(err, "Saving"); return; }
+      setSync("err", "Not saved at " + timeNow());
+      deptMsg(err && err.detail ? err.detail : "Could not save. Check your connection and try again.", true);
+    });
+  }
+  function addDept() {
+    var n = $("dNew").value.trim();
+    if (!n) { deptMsg("Type the new department's name first.", true); return; }
+    if (teamList.some(function (d) { return d.toLowerCase() === n.toLowerCase(); })) { deptMsg("The department " + n + " already exists.", true); return; }
+    deptCall({ action: "dept_save", op: "add", name: n }, "Department " + n + " added.").then(function () { $("dNew").value = ""; });
+  }
+  $("dAdd").addEventListener("click", addDept);
+  $("dNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addDept(); } });
+  $("dList").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.dren) { renamingDept = b.dataset.dren; deptMsg(""); renderDepts(); return; }
+    if (b.hasAttribute("data-dren-cancel")) { renamingDept = null; renderDepts(); return; }
+    if (b.dataset.drenSave) {
+      var from = b.dataset.drenSave, to = $("dList").querySelector("[data-dren-in]").value.trim();
+      if (!to || to === from) { renamingDept = null; renderDepts(); return; }
+      deptCall({ action: "dept_save", op: "rename", name: from, newName: to }, "Renamed " + from + " to " + to + ". People, heads and payments were updated.");
+      return;
+    }
+    if (b.dataset.drm) {
+      var d = b.dataset.drm, n = users.filter(function (u) { return (u.team || "").toLowerCase() === d.toLowerCase(); }).length;
+      if (n) { deptMsg(d + " still has " + n + (n === 1 ? " person" : " people") + ". Edit them in Users and pick another department first.", true); return; }
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm remove"; b.className = "btn danger small"; return; }
+      deptCall({ action: "dept_save", op: "remove", name: d }, "Department " + d + " removed.");
+    }
+  });
+  $("dList").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.hasAttribute("data-dren-in")) { e.preventDefault(); $("dList").querySelector("[data-dren-save]").click(); }
+    if (e.key === "Escape" && e.target.hasAttribute("data-dren-in")) { renamingDept = null; renderDepts(); }
+  });
   function loadUsers() {
     if (!token) { askLogin(""); return; }
     setSync("busy", "Loading users…");
