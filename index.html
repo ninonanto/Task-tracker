@@ -517,7 +517,7 @@ table.perm .xrole:hover { color: var(--crit); }
         <div class="ctl"><span class="dlegend"><span><i style="background:var(--accent-soft);border:1px solid var(--line)"></i>Amount</span><span><i style="background:var(--navy-text)"></i>Spent (Done &amp; Paid)</span></span>
           <button class="btn ghost small" id="dToggle" type="button">Hide</button></div>
       </div>
-      <p class="hint" id="dHint">Follows the filters below (purpose, mission type, team, period, search). A payment's amounts count as spent once it is marked Done.</p>
+      <p class="hint" id="dHint">Follows the filters below (purpose, mission type, department, period, search). A payment's amounts count as spent once it is marked Done.</p>
       <div id="dBody"></div>
     </section>
 
@@ -525,7 +525,7 @@ table.perm .xrole:hover { color: var(--crit); }
       <label class="f grow">Search<input id="tq" type="search" placeholder="ID, title, place or person"></label>
       <label class="f">Purpose<select id="tPurpose"><option value="">All purposes</option></select></label>
       <label class="f">Mission type<select id="tType"><option value="">All types</option></select></label>
-      <label class="f">Team<select id="tTeam"><option value="">All teams</option></select></label>
+      <label class="f">Department<select id="tTeam"><option value="">All departments</option></select></label>
       <label class="f">Period<select id="tPeriod"><option value="">All dates</option></select></label>
       <button class="btn ghost" id="tClear" type="button">Show all</button>
       <button class="btn ghost" id="tReportsBtn" type="button">Reports</button>
@@ -554,7 +554,7 @@ table.perm .xrole:hover { color: var(--crit); }
         <label class="f" id="rToWrap" hidden>To<input id="rTo" type="date"></label>
         <label class="f">Purpose<select id="rPurpose"><option value="">All purposes</option></select></label>
         <label class="f">Mission type<select id="rType"><option value="">All types</option></select></label>
-        <label class="f">Team<select id="rTeam"><option value="">All teams</option></select></label>
+        <label class="f">Department<select id="rTeam"><option value="">All departments</option></select></label>
         <div class="rbar-act">
           <button class="btn ghost" id="rCsvExp" type="button">Export spending by type (CSV)</button>
           <button class="btn ghost" id="rCsvTrips" type="button">Export payments (CSV)</button>
@@ -585,8 +585,8 @@ table.perm .xrole:hover { color: var(--crit); }
       <span class="dept-add"><input id="dNew" maxlength="40" placeholder="New department, e.g. Logistics"><button class="btn ghost small" id="dAdd" type="button">+ Add department</button></span>
     </div>
     <p class="hint">Departments group people for heads and for the Payments dashboard. <b>Rename</b> also updates everyone in it,
-      heads who may view it, and the team on its payments. <b>Remove</b> works only when nobody is in it (move people first);
-      old payments keep their team name so past spending is not lost.</p>
+      heads who may view it, and the department on its payments. <b>Remove</b> works only when nobody is in it (move people first);
+      old payments keep their department name so past spending is not lost.</p>
     <div class="tblwrap" id="dList"><div class="empty">Loading…</div></div>
     <p class="hint" id="dMsg" aria-live="polite"></p>
   </section>
@@ -635,7 +635,7 @@ table.perm .xrole:hover { color: var(--crit); }
       <label class="f">Payment
         <select id="trPayment"><option value="advance">Cash advance, then settle</option><option value="reimburse">Pay first, then reimburse</option></select>
       </label>
-      <label class="f">Team<input id="trTeam" maxlength="40" list="teamsList" placeholder="e.g. Operations"></label>
+      <label class="f">Department<input id="trTeam" maxlength="40" list="teamsList" placeholder="e.g. Operations"></label>
       <label class="f full">Place / stations<input id="trDest" maxlength="300" placeholder="Places, stations or supplier"></label>
       <label class="f full">People<input id="trTravellers" maxlength="200" list="people" placeholder="Names, separated by commas"></label>
       <label class="f">Start date<input id="trStart" type="date"></label>
@@ -1488,7 +1488,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("teamsList").innerHTML = Object.keys(tm).sort().map(opt).join("");
   }
   function allTeams() {
-    var tm = {}; trips.forEach(function (t) { tm[t.team || "No team"] = 1; });
+    var tm = {}; trips.forEach(function (t) { tm[t.team || "No department"] = 1; });
     return Object.keys(tm).sort();
   }
 
@@ -1526,7 +1526,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     return trips.filter(function (t) {
       if (ty && t.type !== ty) return false;
       if (pu && t.purposeType !== pu) return false;
-      if (tm && (t.team || "No team") !== tm) return false;
+      if (tm && (t.team || "No department") !== tm) return false;
       if (per) {
         var d = t.start || t.end || "";
         if (per.indexOf("y:") === 0 ? d.slice(0, 4) !== per.slice(2) : quarterOf(d) !== per.slice(2)) return false;
@@ -1634,7 +1634,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function renderTrips() {
     fillSelect($("tType"), types, "All types");
     fillSelect($("tPurpose"), purposes, "All purposes");
-    fillSelect($("tTeam"), allTeams(), "All teams");
+    fillSelect($("tTeam"), allTeams(), "All departments");
     fillSelect($("tPeriod"), periodOptions(), "All dates");
     var base = baseTrips();
     $("tnOpen").textContent = base.filter(function (t) { return tileMatch(t, "open"); }).length;
@@ -1680,11 +1680,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   /* ---------- dashboard ---------- */
   var dashOn = true;
   try { dashOn = localStorage.getItem("tt-dash") !== "0"; } catch (e) {}
-  var DASH_GROUPS = [["purposeType", "By purpose"], ["type", "By mission type"], ["payment", "By payment type"], ["team", "By team"]];
+  var DASH_GROUPS = [["purposeType", "By purpose"], ["type", "By mission type"], ["payment", "By payment type"], ["team", "By department"]];
   var TEAM_COLORS = ["#1f2a44", "#e96500", "#0b6e75", "#7a5ab8", "#2e7d32", "#b3362b", "#8a8f98", "#c48a00"];
   function groupVal(t, k) {
     if (k === "payment") return PAYLBL[t.payment] || "Other";
-    if (k === "team") return t.team || "No team";
+    if (k === "team") return t.team || "No department";
     if (k === "purposeType") return t.purposeType || "Mission/Trip";
     return t[k] || "Other";
   }
@@ -1743,7 +1743,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     return head + '<div class="pie">' + svg + list + "</div></div>";
   }
   function monthlyChart(base) {
-    var keyFn = monthBy === "team" ? function (t) { return t.team || "No team"; } : function (t) { return PAYLBL[t.payment] || "Other"; };
+    var keyFn = monthBy === "team" ? function (t) { return t.team || "No department"; } : function (t) { return PAYLBL[t.payment] || "Other"; };
     var colorFn = monthBy === "team" ? teamColor : function (g) { return PAY_COLORS[g] || "#8a8f98"; };
     var months = monthKeys(), data = {}, set = {};
     months.forEach(function (k) { data[k] = {}; });
@@ -1755,7 +1755,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     });
     var groups = Object.keys(set).sort();
     var head = '<div class="dcard span2 dchart"><div class="dhead"><h3>Monthly spending <span class="hint">(last 6 months)</span></h3>' +
-      '<select id="dMonthBy" aria-label="Group monthly spending by"><option value="team"' + (monthBy === "team" ? " selected" : "") + '>By team</option>' +
+      '<select id="dMonthBy" aria-label="Group monthly spending by"><option value="team"' + (monthBy === "team" ? " selected" : "") + '>By department</option>' +
       '<option value="payment"' + (monthBy === "payment" ? " selected" : "") + ">By payment type</option></select></div>";
     if (!groups.length) return head + '<div class="hint">Nothing marked Done in the last 6 months (by end date).</div></div>';
     var totals = months.map(function (k) { return groups.reduce(function (s, g) { return s + (data[k][g] || 0); }, 0); });
@@ -1793,11 +1793,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return { k: L.label, color: LINE_COLORS[L.key], v: r2(ex.filter(function (e) { return lineOf(e.x.category) === L.key; }).reduce(function (s, e) { return s + (Number(e.x.usd) || 0); }, 0)) };
     });
     var tm = {};
-    ex.forEach(function (e) { var k = e.t.team || "No team"; tm[k] = (tm[k] || 0) + (Number(e.x.usd) || 0); });
+    ex.forEach(function (e) { var k = e.t.team || "No department"; tm[k] = (tm[k] || 0) + (Number(e.x.usd) || 0); });
     var byTeam = Object.keys(tm).map(function (k) { return { k: k, v: r2(tm[k]), color: teamColor(k) }; });
     $("dBody").innerHTML = '<div class="dgrid">' + DASH_GROUPS.map(function (g) { return dashGroup(base, g); }).join("") +
       pieCard("Spent by type", byLine, "Nothing marked Done in these filters yet.") +
-      pieCard("Share of spending by team", byTeam, "Nothing marked Done in these filters yet.") +
+      pieCard("Share of spending by department", byTeam, "Nothing marked Done in these filters yet.") +
       monthlyChart(base) + "</div>";
     $("dMonthBy").addEventListener("change", function (e) { monthBy = e.target.value; renderDash(baseTrips()); });
   }
@@ -2358,7 +2358,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function inP(d, p) { return !!d && d >= p.from && d <= p.to; }
   function reportData() {
     var p = period(), ty = $("rType").value, pu = $("rPurpose").value, tm = $("rTeam").value;
-    var tripOk = function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No team") === tm); };
+    var tripOk = function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No department") === tm); };
     var tripById = {}; trips.forEach(function (t) { tripById[t.id] = t; });
     var exIn = spendLines().filter(function (x) { var t = tripById[x.tripId]; return t && tripOk(t) && inP(x.date, p); });
     var withEx = {}; exIn.forEach(function (x) { withEx[x.tripId] = 1; });
@@ -2409,7 +2409,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     h += "<h3>By type</h3>" + tbl([{ t: "Type" }, { t: "Amount", n: 1 }, { t: "Spent", n: 1 }, { t: "Still planned", n: 1 }], lrows,
       "<tr>" + td("Total") + td(usd(budget), "n") + td(usd(spent), "n") + varCell(budget, spent) + "</tr>");
 
-    // by purpose, payment type and team
+    // by purpose, payment type and department
     var grp = function (keyFn) {
       var m = {};
       R.tIn.forEach(function (t) { var k = keyFn(t); if (!m[k]) m[k] = { b: 0, s: 0, n: 0 }; m[k].b += Number(t.budget) || 0; m[k].n++; });
@@ -2419,7 +2419,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var gh = [{ t: "" }, { t: "Payments", n: 1 }, { t: "Amount", n: 1 }, { t: "Spent", n: 1 }, { t: "Still planned", n: 1 }];
     h += "<h3>By purpose</h3>" + tbl(gh, grp(function (t) { return t.purposeType || "Mission/Trip"; }));
     h += '<div class="two"><div><h3>By payment type</h3>' + tbl(gh, grp(function (t) { return PAYLBL[t.payment] || "Other"; })) +
-      '</div><div><h3>By team</h3>' + tbl(gh, grp(function (t) { return t.team || "No team"; })) + "</div></div>";
+      '</div><div><h3>By department</h3>' + tbl(gh, grp(function (t) { return t.team || "No department"; })) + "</div></div>";
 
     // by payment
     var trows = R.tIn.slice().sort(function (a, b) { return (a.start || "") < (b.start || "") ? -1 : 1; }).map(function (t) {
@@ -2428,7 +2428,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return "<tr>" + td(esc(t.id), "nowrap") + td(esc(t.purpose) + '<br><span class="hint">' + esc((t.purposeType || "") + (t.team ? " · " + t.team : "") + (t.travellers ? " · " + t.travellers : "")) + "</span>") +
         td(esc(dates), "nowrap") + td(esc(TSTATUS[t.status] || "")) + td(t.budget ? usd(t.budget) : "–", "n") + td(usd(s), "n") + varCell(t.budget, s) + "</tr>";
     });
-    h += "<h3>By payment</h3>" + (trows.length ? tbl([{ t: "ID" }, { t: "Title / purpose · team · people" }, { t: "Dates" }, { t: "Status" }, { t: "Amount", n: 1 }, { t: "Spent", n: 1 }, { t: "Still planned", n: 1 }], trows,
+    h += "<h3>By payment</h3>" + (trows.length ? tbl([{ t: "ID" }, { t: "Title / purpose · department · people" }, { t: "Dates" }, { t: "Status" }, { t: "Amount", n: 1 }, { t: "Spent", n: 1 }, { t: "Still planned", n: 1 }], trows,
       "<tr>" + td("Total", "") + td("") + td("") + td("") + td(usd(budget), "n") + td(usd(spent), "n") + varCell(budget, spent) + "</tr>") : '<div class="rep-none">Nothing in this period.</div>');
 
     // by month (when the period spans more than one)
@@ -2444,7 +2444,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function outstandingHtml() {
     var ty = $("rType").value, pu = $("rPurpose").value, tm = $("rTeam").value;
-    var open = trips.filter(function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No team") === tm) && t.status !== "paid"; });
+    var open = trips.filter(function (t) { return (!ty || t.type === ty) && (!pu || t.purposeType === pu) && (!tm || (t.team || "No department") === tm) && t.status !== "paid"; });
     var since = function (d) { return d ? Math.max(0, -dayDiff(d)) : null; };
     var days = function (n, warnAt) { return n === null ? td("–", "n") : td(n + (n === 1 ? " day" : " days"), "n" + (warnAt && n > warnAt ? " neg" : "")); };
     var h = repHead("Outstanding Payments", "As of " + fmtDate(todayStr()) + (pu ? " · " + pu : " · All purposes") + (ty ? " · " + ty : "") + (tm ? " · " + tm : ""));
@@ -2482,7 +2482,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     h += "<h3>2. Advances with staff <small>(not paid yet)</small></h3>" + (bRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "Status" }, { t: "Received" }, { t: "Outstanding", n: 1 }, { t: "Advance", n: 1 }, { t: "Spent", n: 1 }], bRows,
       "<tr>" + td("Total") + td("") + td("") + td("") + td("") + td(usd(bT), "n") + td(usd(bS), "n") + "</tr>") : none);
     h += "<h3>3. Ended, not marked Done <small>(red after " + claimDueDays + " days)</small></h3>" + (cRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "People" }, { t: "Ended" }, { t: "Since end", n: 1 }, { t: "Spent so far", n: 1 }], cRows) : none);
-    h += "<h3>4. Done, waiting to be paid</h3>" + (dRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "Team" }, { t: "Done" }, { t: "Waiting", n: 1 }, { t: "To pay staff", n: 1 }, { t: "Staff returns", n: 1 }], dRows,
+    h += "<h3>4. Done, waiting to be paid</h3>" + (dRows.length ? tbl([{ t: "ID" }, { t: "Title" }, { t: "Department" }, { t: "Done" }, { t: "Waiting", n: 1 }, { t: "To pay staff", n: 1 }, { t: "Staff returns", n: 1 }], dRows,
       "<tr>" + td("Total") + td("") + td("") + td("") + td("") + td(usd(dPay), "n") + td(usd(dRet), "n") + "</tr>") : none);
     h += '<div class="rep-foot">Days are counted to today. Paid payments are not shown.</div>';
     return h;
@@ -2504,7 +2504,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     }
     fillSelect($("rType"), types, "All types");
     fillSelect($("rPurpose"), purposes, "All purposes");
-    fillSelect($("rTeam"), allTeams(), "All teams");
+    fillSelect($("rTeam"), allTeams(), "All departments");
     document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.r === rView ? "true" : "false"); });
     $("rCsvExp").hidden = $("rCsvTrips").hidden = rView === "outstanding";
     $("rHint").textContent = rView === "outstanding" ? "Shows everything still open as of today. The period does not apply." : "";
@@ -2532,7 +2532,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function fileTag() { var R = period(); return R.key.replace(/[^0-9A-Za-z_-]/g, ""); }
   $("rCsvExp").addEventListener("click", function () {
     var R = reportData();
-    var rows = [["ID", "Title", "Purpose", "Mission type", "Team", "People", "Status", "End date", "Type", "Amount (USD)"]];
+    var rows = [["ID", "Title", "Purpose", "Mission type", "Department", "People", "Status", "End date", "Type", "Amount (USD)"]];
     R.exIn.slice().sort(function (a, b) { return a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0; }).forEach(function (x) {
       var t = R.tripById[x.tripId] || {};
       rows.push([x.tripId, t.purpose, t.purposeType, t.type, t.team, t.travellers, TSTATUS[t.status], x.date, x.description, x.usd]);
@@ -2541,7 +2541,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   });
   $("rCsvTrips").addEventListener("click", function () {
     var R = reportData();
-    var rows = [["ID", "Title", "Purpose", "Mission type", "Team", "Place / stations", "People", "Start date", "End date", "Payment", "Status",
+    var rows = [["ID", "Title", "Purpose", "Mission type", "Department", "Place / stations", "People", "Start date", "End date", "Payment", "Status",
       "Transportation", "Meal", "Accommodation", "Other", "Total amount", "Advance", "Spent (Done & Paid)", "Still planned",
       "Balance (+ staff returns / - pay staff)", "Advance requested", "Advance received", "Done", "Paid", "Marked paid by", "Documents", "Notes"]];
     R.tIn.forEach(function (t) {
