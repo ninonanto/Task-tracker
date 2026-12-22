@@ -1308,6 +1308,26 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       "</div></article>";
   }
 
+  // Redrawing a list must never lose what someone is typing: save the text boxes' contents (and the cursor), redraw, put them back.
+  function draftKey(el) {
+    if (el.dataset.act === "subnew") { var t = el.closest(".task"); return t ? "sub:" + t.dataset.id : ""; }
+    if (el.hasAttribute("data-dren-in")) { var b = el.parentNode.querySelector("[data-dren-save]"); return b ? "ren:" + b.dataset.drenSave : ""; }
+    return "";
+  }
+  function keepTyping(box, redraw) {
+    var saved = {}, fa = document.activeElement, fk = "", ss = 0, se = 0;
+    box.querySelectorAll('input[data-act="subnew"], input[data-dren-in]').forEach(function (el) {
+      var k = draftKey(el); if (!k) return;
+      saved[k] = el.value;
+      if (el === fa) { fk = k; ss = el.selectionStart; se = el.selectionEnd; }
+    });
+    redraw();
+    box.querySelectorAll('input[data-act="subnew"], input[data-dren-in]').forEach(function (el) {
+      var k = draftKey(el); if (!k) return;
+      if (k in saved) el.value = saved[k];
+      if (k === fk) { el.focus(); try { el.setSelectionRange(ss, se); } catch (e) {} }
+    });
+  }
   var openSubs = {};                     // task id -> sub-task list shown
   function subBlock(t, ro) {
     var l = subsOf(t), n = l.length, d = n - subsLeft(t);
@@ -1456,9 +1476,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("count").textContent = all ? "Showing " + v.length + " of " + all + (all === 1 ? " task" : " tasks") : "";
     if (!all) { list.innerHTML = '<div class="empty">No tasks yet. Add your first one above.</div>'; return; }
     if (!v.length) { list.innerHTML = '<div class="empty">No tasks match these filters. Select Show all to reset.</div>'; return; }
-    var fa = document.activeElement, keep = fa && fa.dataset && fa.dataset.act === "subnew" ? fa.closest(".task").dataset.id : "";
-    list.innerHTML = v.map(row).join("");
-    if (keep) { var nb = list.querySelector('.task[data-id="' + keep + '"] [data-act="subnew"]'); if (nb) nb.focus(); }
+    keepTyping(list, function () { list.innerHTML = v.map(row).join(""); });
   }
 
   /* ---------- events ---------- */
@@ -2426,9 +2444,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
         deptPay[k] + '</td><td><span class="hint">—</span></td><td class="acts">' +
         (movingDept === k ? moveBox(k, "move") : '<button class="btn ghost small" type="button" data-dmv="' + esc(k) + '">Move payments</button>') + "</td></tr>");
     });
-    box.innerHTML = '<table class="ut dt"><thead><tr><th>Department</th><th>Head(s)</th><th>People</th><th>Payments</th><th>Viewed by other heads</th><th></th></tr></thead><tbody>' +
-      rows.join("") + "</tbody></table>";
-    var inp = box.querySelector("[data-dren-in]"); if (inp) { inp.focus(); inp.select(); }
+    keepTyping(box, function () { box.innerHTML = '<table class="ut dt"><thead><tr><th>Department</th><th>Head(s)</th><th>People</th><th>Payments</th><th>Viewed by other heads</th><th></th></tr></thead><tbody>' +
+      rows.join("") + "</tbody></table>"; });
+    var inp = box.querySelector("[data-dren-in]"); if (inp && document.activeElement !== inp && inp.value === renamingDept) { inp.focus(); inp.select(); }
   }
   function deptCall(payload, okMsg) {
     deptMsg("Saving…"); setSync("busy", "Saving…");
@@ -2891,15 +2909,26 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     setSync("err", "Not signed in"); askLogin("");
   }
 
-  // Pick up teammates' changes: every 60 seconds while the page is in view, and when you come back to the tab.
+  // Pick up teammates' changes: every 5 minutes while the page is in view, or when you come back to the tab after 5 minutes.
   function anyDialogOpen() { return ["dlg", "tripDlg", "expDlg", "docDlg", "loginDlg", "fpDlg", "pwDlg", "userDlg"].some(function (id) { return $(id).open; }); }
+  // It waits while someone is typing (a text box has the cursor, or a key was pressed in the last 20 seconds)
+  // and catches up within 15 seconds after they stop.
+  var lastTyped = 0, lastSync = Date.now();
+  document.addEventListener("input", function () { lastTyped = Date.now(); }, true);
+  function typingNow() {
+    var a = document.activeElement;
+    var box = a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file)$/i.test(a.type)));
+    return !!box || Date.now() - lastTyped < 20000;
+  }
   function autoRefresh() {
-    if (document.visibilityState !== "visible" || pending !== 0 || !token || !loaded || anyDialogOpen()) return;
+    if (document.visibilityState !== "visible" || pending !== 0 || !token || !loaded || anyDialogOpen() || typingNow()) return;
+    lastSync = Date.now();
     if (view === "users") { if (usersLoaded) loadUsers(); }
     else loadAll();
   }
-  setInterval(autoRefresh, 60000);
-  document.addEventListener("visibilitychange", autoRefresh);
+  var REFRESH_MS = 5 * 60000;           // pick up teammates' changes every 5 minutes (Refresh button any time)
+  setInterval(function () { if (Date.now() - lastSync >= REFRESH_MS) autoRefresh(); }, 15000);
+  document.addEventListener("visibilitychange", function () { if (Date.now() - lastSync >= REFRESH_MS) autoRefresh(); });
 })();
 </script>
 </body>
