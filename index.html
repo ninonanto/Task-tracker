@@ -124,6 +124,35 @@ button:disabled, input:disabled, select:disabled { opacity: .55; cursor: not-all
 .tools .grow { flex: 3 1 220px; }
 
 .list { display: flex; flex-direction: column; gap: 8px; }
+/* ---------- sub-tasks ---------- */
+.sprog { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.sprog .bar { flex: 1 1 160px; max-width: 320px; height: 9px; margin: 0; }
+.sprog .bar > i { background: var(--accent); }
+.sprog.full .bar > i { background: var(--ok); }
+.sprog b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.subs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.subs li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.subs li input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--ok); }
+.subs li.done span { text-decoration: line-through; color: var(--muted); }
+.subs li span { overflow-wrap: anywhere; flex: 1; }
+.subs li .x { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; border-radius: 4px; }
+.subs li .x:hover { color: var(--crit); background: var(--crit-soft); }
+.subadd { display: flex; gap: 6px; margin-top: 6px; }
+.subadd input { flex: 1; padding: 5px 8px; font-size: 13px; }
+.finish { margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ok); font-weight: 600; }
+.esubs { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.esubs .subs { margin-top: 4px; }
+/* ---------- task dashboard ---------- */
+.stack { display: flex; height: 16px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); margin: 4px 0 8px; }
+.stack i { display: block; height: 100%; }
+.dbar .db-p { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ok); }
+.dbar .db-p.part { background: var(--accent); }
+.orow { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 6px; margin: 0 -6px 4px; border-radius: 5px; color: inherit; font: inherit; cursor: pointer; }
+.orow:hover, .orow[aria-pressed="true"] { background: var(--accent-soft); }
+.ring .pfull { fill: var(--ok); }
+.dcard.full { grid-column: 1 / -1; }
+.ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 18px; }
+.late-n { color: var(--crit); font-weight: 600; }
 .task {
   background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--idle);
   border-radius: 6px; padding: 10px 12px;
@@ -469,6 +498,15 @@ table.perm .xrole:hover { color: var(--crit); }
     <button class="tile" data-f="done" aria-pressed="false"><b id="nDone">0</b><span>Done</span></button>
   </section>
 
+  <section class="panel dash tdash" id="tkDash" aria-label="Task progress">
+    <div class="sect"><h2>📈 Task progress</h2>
+      <div class="ctl"><span class="dlegend"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--accent)"></i>Part done (sub-tasks)</span></span>
+        <button class="btn ghost small" id="tkToggle" type="button">Hide</button></div>
+    </div>
+    <p class="hint" id="tkHint">Follows the Owner and Search filters. Progress counts each task as 100% when Done, or by its ticked sub-tasks.</p>
+    <div id="tkBody"></div>
+  </section>
+
   <form class="panel add" id="addForm" autocomplete="off">
     <label class="f f-title">New task<input id="aTitle" required maxlength="200" placeholder="What needs to be done?"></label>
     <label class="f">Owner<input id="aOwner" maxlength="60" list="owners" placeholder="Who"></label>
@@ -495,6 +533,16 @@ table.perm .xrole:hover { color: var(--crit); }
 
 <div class="view" id="viewTrips" hidden>
   <div id="tBody" class="view">
+    <section class="tools ttools" aria-label="Payment filters">
+      <label class="f grow">Search<input id="tq" type="search" placeholder="ID, title, place or person"></label>
+      <label class="f">Purpose<select id="tPurpose"><option value="">All purposes</option></select></label>
+      <label class="f">Mission type<select id="tType"><option value="">All types</option></select></label>
+      <label class="f">Department<select id="tTeam"><option value="">All departments</option></select></label>
+      <label class="f">Period<select id="tPeriod"><option value="">All dates</option></select></label>
+      <button class="btn ghost" id="tClear" type="button">Show all</button>
+      <button class="btn ghost" id="tReportsBtn" type="button">Reports</button>
+      <button class="btn alt" id="tNew" type="button">+ New payment</button>
+    </section>
     <section class="tiles" aria-label="Payment summary, select one to filter">
       <button class="tile" data-t="open" aria-pressed="false"><b id="tnOpen">0</b><span>Open (not paid)</span></button>
       <button class="tile" data-t="advance" aria-pressed="false"><b id="tnAdvance">0</b><span>Waiting for advance</span></button>
@@ -517,20 +565,10 @@ table.perm .xrole:hover { color: var(--crit); }
         <div class="ctl"><span class="dlegend"><span><i style="background:var(--accent-soft);border:1px solid var(--line)"></i>Amount</span><span><i style="background:var(--navy-text)"></i>Spent (Done &amp; Paid)</span></span>
           <button class="btn ghost small" id="dToggle" type="button">Hide</button></div>
       </div>
-      <p class="hint" id="dHint">Follows the filters below (purpose, mission type, department, period, search). A payment's amounts count as spent once it is marked Done.</p>
+      <p class="hint" id="dHint">Follows the filters above (purpose, mission type, department, period, search). A payment's amounts count as spent once it is marked Done.</p>
       <div id="dBody"></div>
     </section>
 
-    <section class="tools">
-      <label class="f grow">Search<input id="tq" type="search" placeholder="ID, title, place or person"></label>
-      <label class="f">Purpose<select id="tPurpose"><option value="">All purposes</option></select></label>
-      <label class="f">Mission type<select id="tType"><option value="">All types</option></select></label>
-      <label class="f">Department<select id="tTeam"><option value="">All departments</option></select></label>
-      <label class="f">Period<select id="tPeriod"><option value="">All dates</option></select></label>
-      <button class="btn ghost" id="tClear" type="button">Show all</button>
-      <button class="btn ghost" id="tReportsBtn" type="button">Reports</button>
-      <button class="btn alt" id="tNew" type="button">+ New payment</button>
-    </section>
 
     <div class="count" id="tCount"></div>
     <section class="list" id="tList" aria-live="polite"><div class="empty">Loading payments…</div></section>
@@ -609,6 +647,14 @@ table.perm .xrole:hover { color: var(--crit); }
       </label>
       <label class="f full">Notes<textarea id="eNotes" maxlength="2000" placeholder="Details, blockers, next step"></textarea></label>
       <label class="f full">Linked payment (optional)<input id="eTrip" maxlength="20" list="tripIds" placeholder="e.g. PY-2026-004"></label>
+      <div class="f full"><span>Sub-tasks <span class="hint" id="eSubCount"></span></span>
+        <div class="esubs">
+          <div class="sprog" id="eSubProg" hidden><div class="bar"><i></i></div><b></b></div>
+          <ul class="subs" id="eSubs"></ul>
+          <div class="subadd"><input id="eSubNew" maxlength="150" placeholder="Add a sub-task, then press Enter"><button class="btn ghost small" id="eSubAdd" type="button">+ Add</button></div>
+        </div>
+        <span class="hint">The task can be marked Done once every sub-task is ticked.</span>
+      </div>
     </div>
     <div class="stamp" id="eStamp"></div>
     <div class="actions">
@@ -722,6 +768,7 @@ table.perm .xrole:hover { color: var(--crit); }
       <label class="f full">Password<input id="liPass" type="password" autocomplete="current-password" required></label>
     </div>
     <p class="err-text" id="liErr"></p>
+    <p class="hint">You stay signed in on this browser for 30 days. On a shared computer, use <b>Sign out</b> when you finish.</p>
     <p class="hint"><button type="button" class="linkbtn" id="liForgot">Forgot password?</button> A code is sent to your recovery email. No recovery email? Ask an Admin to reset it.</p>
     <div class="actions"><span></span><div><button class="btn" id="liBtn" type="submit">Sign in</button></div></div>
   </form>
@@ -856,9 +903,14 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
 
   /* ---------- storage: Google Sheet via Apps Script ---------- */
-  var TOKEN_STORE = "task-tracker-session";     // per browser tab; closing the browser signs out
-  var token = "";
-  try { token = sessionStorage.getItem(TOKEN_STORE) || ""; } catch (e) {}
+  // Signed in for 30 days on this browser (Sign out ends it sooner). The token is kept in localStorage.
+  var TOKEN_STORE = "task-tracker-session";
+  var store = (function () { try { localStorage.setItem("tt-probe", "1"); localStorage.removeItem("tt-probe"); return localStorage; } catch (e) { try { return sessionStorage; } catch (x) { return null; } } })();
+  function sGet(k) { try { return store ? store.getItem(k) : null; } catch (e) { return null; } }
+  function sSet(k, v) { try { if (store) store.setItem(k, v); } catch (e) {} }
+  function sDel(k) { try { if (store) store.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} }
+  var token = sGet(TOKEN_STORE) || "";
+  if (!token) { try { token = sessionStorage.getItem(TOKEN_STORE) || ""; if (token) sSet(TOKEN_STORE, token); } catch (e) {} }
   var me = null;                   // { username, name, role, mustChange }
   var people = [];                 // active users: { username, name, role }
   var taskTripIds = [];            // trips this person can link tasks to
@@ -893,6 +945,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       return r.json();
     }).then(function (j) {
       if (!j || !j.ok) throw { code: (j && j.error) || "server_error", detail: j && j.detail };
+      if (j.token && payload.action !== "login") { token = j.token; sSet(TOKEN_STORE, token); }   // new password or username: stay signed in
       return j;
     });
   }
@@ -930,7 +983,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function signedOut(msg) {
     token = ""; me = null; lastLoginPw = "";
-    try { sessionStorage.removeItem(TOKEN_STORE); sessionStorage.removeItem(LAST_STORE); } catch (x) {}
+    sDel(TOKEN_STORE); sDel(LAST_STORE);
     tasks = []; trips = []; expenses = []; docs = []; users = [];
     loaded = false; tripsLoaded = false; usersLoaded = false;
     $("who").hidden = true; $("pwBtn").hidden = true; $("signOut").hidden = true; $("tabUsers").hidden = true; $("sheetLink").hidden = true;
@@ -979,11 +1032,11 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   function applyAll(j, fromCache) {
     applyServer(j);
     if (j.tripsData) applyTrips(j.tripsData);
-    if (!fromCache) { try { sessionStorage.setItem(LAST_STORE, JSON.stringify({ t: token, d: j })); } catch (x) {} }
+    if (!fromCache) sSet(LAST_STORE, JSON.stringify({ t: token, d: j }));
   }
   function showLastCopy() {
     try {
-      var c = JSON.parse(sessionStorage.getItem(LAST_STORE) || "null");
+      var c = JSON.parse(sGet(LAST_STORE) || "null");
       if (c && c.t === token && c.d) { applyAll(c.d, true); setSync("busy", "Updating…"); return true; }
     } catch (x) {}
     return false;
@@ -1044,7 +1097,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("liErr").textContent = "Checking…"; $("liBtn").disabled = true;
     api({ action: "login", username: u, password: pw }).then(function (j) {
       token = j.token;
-      try { sessionStorage.setItem(TOKEN_STORE, token); } catch (x) {}
+      sSet(TOKEN_STORE, token);
       lastLoginPw = pw;
       shutDlg($("loginDlg")); $("liErr").textContent = ""; $("liBtn").disabled = false;
       setMe(j.me);
@@ -1170,8 +1223,19 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     if (view === "users") loadUsers(); else loadAll();
   });
 
+  function subsOf(t) { return Array.isArray(t.subtasks) ? t.subtasks : []; }
+  function subsLeft(t) { return subsOf(t).filter(function (x) { return !x.done; }).length; }
+  function progOf(t) {                       // 0..1: Done = 1, otherwise the share of ticked sub-tasks
+    if (t.status === "done") return 1;
+    var l = subsOf(t); if (!l.length) return 0;
+    return (l.length - subsLeft(t)) / l.length;
+  }
   function setStatus(t, s) {
     if (t.status === s) return;
+    if (s === "done" && subsLeft(t)) {
+      notice("Finish all sub-tasks before marking \u201c" + t.title + "\u201d Done (" + (subsOf(t).length - subsLeft(t)) + " of " + subsOf(t).length + " ticked)."); noticeUntil = Date.now() + 8000;
+      render(); return;
+    }
     var n = Object.assign({}, t, { status: s, updatedAt: Date.now() });
     n.completedAt = s === "done" ? Date.now() : null;
     putTask(n);
@@ -1221,25 +1285,145 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
 
   function row(t) {
     var dis = (readOnly || !t.canEdit) ? " disabled" : "";
+    var left = subsLeft(t);
     var opts = Object.keys(STATUS).map(function (k) {
-      return '<option value="' + k + '"' + (t.status === k ? " selected" : "") + ">" + STATUS[k] + "</option>";
+      return '<option value="' + k + '"' + (t.status === k ? " selected" : "") + (k === "done" && left && t.status !== "done" ? " disabled" : "") + ">" + STATUS[k] + (k === "done" && left && t.status !== "done" ? " (finish sub-tasks)" : "") + "</option>";
     }).join("");
     var tail = t.status === "done" && t.completedAt ? "<span>Completed " + esc(fmtStamp(t.completedAt)) + "</span>"
       : (t.updatedAt ? "<span>Updated " + esc(fmtStamp(t.updatedAt)) + (t.updatedByName ? " by " + esc(t.updatedByName) : "") + "</span>" : "");
     return '<article class="task' + (isOverdue(t) ? " overdue" : "") + '" data-s="' + esc(t.status) + '" data-id="' + esc(t.id) + '">' +
-      '<input type="checkbox" data-act="check" aria-label="Mark done: ' + esc(t.title) + '"' + (t.status === "done" ? " checked" : "") + dis + ">" +
+      '<input type="checkbox" data-act="check" aria-label="Mark done: ' + esc(t.title) + '"' + (t.status === "done" ? " checked" : "") +
+        (dis || (left && t.status !== "done") ? " disabled" : "") + (left && t.status !== "done" ? ' title="Tick all sub-tasks first"' : "") + ">" +
       "<div>" +
         '<div class="title">' + esc(t.title) + "</div>" +
         '<div class="meta"><span class="pill ' + esc(t.priority) + '">' + esc(PRI[t.priority] || "Medium") + "</span>" +
           (t.owner ? "<span>" + esc(t.owner) + "</span>" : "<span>Unassigned</span>") + dueChip(t) + tail +
           (t.tripId ? '<button type="button" class="pill trip" data-act="trip" data-trip="' + esc(t.tripId) + '" title="Open this payment">' + esc(t.tripId) + "</button>" : "") + "</div>" +
         (t.notes ? '<div class="notes">' + esc(t.notes) + "</div>" : "") +
+        subBlock(t, !!dis) +
       "</div>" +
       '<div class="ctl">' +
         '<select data-act="status" aria-label="Status of ' + esc(t.title) + '"' + dis + ">" + opts + "</select>" +
         (dis ? '<span class="ro-note">View only</span>' : '<button class="btn ghost small" data-act="edit" type="button">Edit</button>') +
       "</div></article>";
   }
+
+  var openSubs = {};                     // task id -> sub-task list shown
+  function subBlock(t, ro) {
+    var l = subsOf(t), n = l.length, d = n - subsLeft(t);
+    var open = !!openSubs[t.id];
+    if (!n && ro) return "";
+    if (!n && !open && t.status === "done") return "";
+    if (!n && !open) return '<div class="sprog"><button type="button" class="linkbtn" data-act="subs">+ Sub-tasks</button></div>';
+    var pc = n ? Math.round(d / n * 100) : 0;
+    var out = n ? '<div class="sprog' + (d === n ? " full" : "") + '"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc +
+      '" aria-label="Sub-tasks done"><i style="width:' + pc + '%"></i></div><b>' + pc + "%</b><span>" + d + " of " + n + " sub-tasks</span>" +
+      '<button type="button" class="linkbtn" data-act="subs" aria-expanded="' + open + '">' + (open ? "Hide sub-tasks" : "Show sub-tasks") + "</button></div>" : "";
+    if (open) {
+      out += '<ul class="subs">' + l.map(function (x, i) {
+        return '<li class="' + (x.done ? "done" : "") + '"><input type="checkbox" data-act="sub" data-i="' + i + '"' + (x.done ? " checked" : "") + (ro ? " disabled" : "") +
+          ' aria-label="Sub-task done: ' + esc(x.title) + '"><span>' + esc(x.title) + "</span></li>";
+      }).join("") + "</ul>";
+      if (!ro) out += '<div class="subadd"><input data-act="subnew" maxlength="150" placeholder="Add a sub-task, then press Enter" aria-label="New sub-task for ' + esc(t.title) + '"><button type="button" class="btn ghost small" data-act="subadd">+ Add</button></div>';
+    }
+    if (n && d === n && t.status !== "done" && !ro) out += '<div class="finish">✓ All sub-tasks are done.<button type="button" class="btn small" data-act="finish">Mark task done</button></div>';
+    return out;
+  }
+  // Ticking sub-tasks moves the task along: first tick = In progress; unticking a Done task reopens it.
+  function saveSubs(t, list) {
+    var n = Object.assign({}, t, { subtasks: list, updatedAt: Date.now(), updatedByName: me ? me.name : "" });
+    var left = list.filter(function (x) { return !x.done; }).length;
+    if (t.status === "done" && left) { n.status = "doing"; n.completedAt = null; }
+    else if (t.status === "todo" && list.some(function (x) { return x.done; })) n.status = "doing";
+    putTask(n);
+  }
+  function addSub(t, input) {
+    var v = input.value.trim(); if (!v) { input.focus(); return; }
+    if (subsOf(t).length >= 30) { notice("A task can have up to 30 sub-tasks."); return; }
+    openSubs[t.id] = true;
+    saveSubs(t, subsOf(t).concat([{ title: v.slice(0, 150), done: false }]));
+    var box = document.querySelector('.task[data-id="' + t.id + '"] [data-act="subnew"]'); if (box) box.focus();
+  }
+
+  /* ---------- task dashboard ---------- */
+  var tkOn = true;
+  try { tkOn = localStorage.getItem("tt-tdash") !== "0"; } catch (e) {}
+  function taskBase() {
+    var q = $("q").value.trim().toLowerCase(), owner = $("fOwner").value;
+    return tasks.filter(function (t) {
+      if (owner && (t.owner || "") !== owner) return false;
+      if (q && ((t.title || "") + " " + (t.owner || "") + " " + (t.notes || "") + " " + (t.tripId || "")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function ring(pc, sub) {
+    var R = 52, C = 2 * Math.PI * R, len = pc / 100 * C;
+    return '<svg viewBox="0 0 132 132" role="img" aria-label="Overall progress ' + pc + '%"><circle cx="66" cy="66" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="20" />' +
+      (pc > 0 ? '<circle cx="66" cy="66" r="' + R + '" fill="none" stroke="var(--ok)" stroke-width="20" stroke-linecap="' + (pc < 100 ? "round" : "butt") + '" stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) + '" transform="rotate(-90 66 66)" />' : "") +
+      '<text class="ptot" x="66" y="68" text-anchor="middle">' + pc + '%</text><text class="psub" x="66" y="84" text-anchor="middle">' + esc(sub) + "</text></svg>";
+  }
+  function legendList(items) {
+    var tot = items.reduce(function (a, i) { return a + i.v; }, 0);
+    return '<ul class="plist">' + items.map(function (i) {
+      return '<li><i style="background:' + i.color + '"></i><span class="k">' + esc(i.k) + "</span><b>" + i.v + (tot ? ' <span class="pc" style="display:inline">(' + Math.round(i.v / tot * 100) + "%)</span>" : "") + "</b></li>";
+    }).join("") + "</ul>";
+  }
+  function progRow(label, avg, sub, attrs) {
+    var pc = Math.round(avg * 100);
+    return (attrs ? '<button type="button" class="orow" ' + attrs + ">" : '<div class="drow">') +
+      '<div class="dlab"><span>' + esc(label) + '</span><span class="dnum">' + pc + "%</span></div>" +
+      '<div class="dbar"><span class="db-p' + (pc < 100 ? " part" : "") + '" style="width:' + pc + '%"></span></div>' +
+      '<div class="dsub">' + sub + "</div>" + (attrs ? "</button>" : "</div>");
+  }
+  function renderTaskDash() {
+    $("tkBody").hidden = !tkOn; $("tkHint").hidden = !tkOn;
+    $("tkToggle").textContent = tkOn ? "Hide" : "Show";
+    if (!tkOn || !loaded) return;
+    var base = taskBase(), n = base.length;
+    if (!n) { $("tkBody").innerHTML = '<div class="hint">No tasks to show yet.</div>'; return; }
+    var done = base.filter(function (t) { return t.status === "done"; }).length;
+    var avg = base.reduce(function (a, t) { return a + progOf(t); }, 0) / n;
+    var st = [["todo", "To do", "var(--idle)"], ["doing", "In progress", "var(--accent)"], ["blocked", "Blocked", "var(--warn)"], ["done", "Done", "var(--ok)"]].map(function (x) {
+      return { k: x[1], color: x[2], v: base.filter(function (t) { return t.status === x[0]; }).length };
+    });
+    var c1 = '<div class="dcard"><h3>Overall progress</h3><div class="pie ring">' + ring(Math.round(avg * 100), done + " of " + n + " done") +
+      legendList([{ k: "Done", color: "var(--ok)", v: done }, { k: "Not done yet", color: "var(--line)", v: n - done }]) + "</div></div>";
+    var c2 = '<div class="dcard"><h3>By status</h3><div class="stack" role="img" aria-label="Tasks by status">' + st.filter(function (i) { return i.v; }).map(function (i) {
+      return '<i style="width:' + (i.v / n * 100) + "%;background:" + i.color + '" title="' + esc(i.k + ": " + i.v) + '"></i>';
+    }).join("") + "</div>" + legendList(st) + "</div>";
+    var open = base.filter(function (t) { return t.status !== "done"; });
+    var dd = [["Overdue", "var(--crit)", function (d) { return d !== null && d < 0; }], ["Due in the next 7 days", "var(--warn)", function (d) { return d !== null && d >= 0 && d <= 7; }],
+      ["Due later", "var(--navy-text)", function (d) { return d !== null && d > 7; }], ["No due date", "var(--idle)", function (d) { return d === null; }]];
+    var maxD = 0, dv = dd.map(function (x) { var v = open.filter(function (t) { return x[2](t.due ? dayDiff(t.due) : null); }).length; maxD = Math.max(maxD, v); return { k: x[0], color: x[1], v: v }; });
+    var c3 = '<div class="dcard"><h3>Due dates (open tasks)</h3>' + (open.length ? dv.map(function (i) {
+      return '<div class="drow"><div class="dlab"><span>' + esc(i.k) + '</span><span class="dnum">' + i.v + '</span></div><div class="dbar"><span class="db-p" style="background:' + i.color + ";width:" + (maxD ? i.v / maxD * 100 : 0) + '%"></span></div></div>';
+    }).join("") : '<div class="hint">Every task here is done. 🎉</div>') + "</div>";
+    var withSubs = open.filter(function (t) { return subsOf(t).length; }).sort(function (a, b) { return progOf(b) - progOf(a); });
+    var c4 = '<div class="dcard"><h3>Open tasks with sub-tasks</h3>' + (withSubs.length ? withSubs.slice(0, 6).map(function (t) {
+      var l = subsOf(t); return progRow(t.title, progOf(t), (l.length - subsLeft(t)) + " of " + l.length + " sub-tasks" + (t.owner ? " · " + esc(t.owner) : ""));
+    }).join("") + (withSubs.length > 6 ? '<div class="dsub">and ' + (withSubs.length - 6) + " more</div>" : "") : '<div class="hint">No open task has sub-tasks. Use <b>+ Sub-tasks</b> on a task to break it into steps.</div>') + "</div>";
+    var by = {};
+    base.forEach(function (t) { var k = t.owner || "Unassigned"; (by[k] = by[k] || []).push(t); });
+    var cur = $("fOwner").value;
+    var owners = Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length || (a < b ? -1 : 1); });
+    var c5 = '<div class="dcard full"><h3>By owner' + (owners.length > 1 || cur ? ' <span class="hint">(select one to filter)</span>' : "") + "</h3>" + '<div class="ogrid">' + owners.map(function (o) {
+      var l = by[o], dn = l.filter(function (t) { return t.status === "done"; }).length, od = l.filter(isOverdue).length;
+      var a = l.reduce(function (x, t) { return x + progOf(t); }, 0) / l.length;
+      return progRow(o, a, dn + " of " + l.length + " done" + (od ? ' · <span class="late-n">' + od + " overdue</span>" : ""),
+        o === "Unassigned" ? "" : 'data-owner="' + esc(o) + '" aria-pressed="' + (cur === o) + '"');
+    }).join("") + "</div></div>";
+    $("tkBody").innerHTML = '<div class="dgrid">' + c1 + c2 + c3 + c4 + c5 + "</div>";
+  }
+  $("tkToggle").addEventListener("click", function () {
+    tkOn = !tkOn;
+    try { localStorage.setItem("tt-tdash", tkOn ? "1" : "0"); } catch (e) {}
+    renderTaskDash();
+  });
+  $("tkBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-owner]"); if (!b) return;
+    var o = b.dataset.owner, sel = $("fOwner");
+    sel.value = sel.value === o ? "" : o; render();
+  });
 
   function render() {
     var all = tasks.length;
@@ -1262,6 +1446,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     sel.innerHTML = '<option value="">Everyone</option>' + owners.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + "</option>"; }).join("");
     sel.value = owners.indexOf(cur) >= 0 ? cur : "";
     updatePeopleLists();
+    renderTaskDash();
 
     ["aTitle", "aOwner", "aPriority", "aDue", "aBtn"].forEach(function (id) { $(id).disabled = readOnly; });
 
@@ -1271,7 +1456,9 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     $("count").textContent = all ? "Showing " + v.length + " of " + all + (all === 1 ? " task" : " tasks") : "";
     if (!all) { list.innerHTML = '<div class="empty">No tasks yet. Add your first one above.</div>'; return; }
     if (!v.length) { list.innerHTML = '<div class="empty">No tasks match these filters. Select Show all to reset.</div>'; return; }
+    var fa = document.activeElement, keep = fa && fa.dataset && fa.dataset.act === "subnew" ? fa.closest(".task").dataset.id : "";
     list.innerHTML = v.map(row).join("");
+    if (keep) { var nb = list.querySelector('.task[data-id="' + keep + '"] [data-act="subnew"]'); if (nb) nb.focus(); }
   }
 
   /* ---------- events ---------- */
@@ -1307,17 +1494,31 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
   }
   $("list").addEventListener("change", function (e) {
     var t = find(e.target); if (!t || readOnly || !t.canEdit) return;
-    if (e.target.dataset.act === "check") setStatus(t, e.target.checked ? "done" : "todo");
+    if (e.target.dataset.act === "check") setStatus(t, e.target.checked ? "done" : (subsOf(t).length && subsLeft(t) < subsOf(t).length ? "doing" : "todo"));
     if (e.target.dataset.act === "status") setStatus(t, e.target.value);
+    if (e.target.dataset.act === "sub") {
+      var l = subsOf(t).map(function (x) { return { title: x.title, done: x.done }; });
+      var i = Number(e.target.dataset.i); if (!l[i]) return;
+      l[i].done = e.target.checked; saveSubs(t, l);
+    }
+  });
+  $("list").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target.dataset.act !== "subnew") return;
+    e.preventDefault();
+    var t = find(e.target); if (t && t.canEdit && !readOnly) addSub(t, e.target);
   });
   $("list").addEventListener("click", function (e) {
     if (e.target.dataset.act === "trip") { openTripFromTask(e.target.dataset.trip); return; }
+    if (e.target.dataset.act === "subs") { var ts = find(e.target); if (ts) { openSubs[ts.id] = !openSubs[ts.id]; render(); var ni = document.querySelector('.task[data-id="' + ts.id + '"] [data-act="subnew"]'); if (ni && openSubs[ts.id] && !subsOf(ts).length) ni.focus(); } return; }
+    if (e.target.dataset.act === "subadd") { var ta = find(e.target); if (ta && ta.canEdit && !readOnly) addSub(ta, e.target.previousElementSibling); return; }
+    if (e.target.dataset.act === "finish") { var tf = find(e.target); if (tf && tf.canEdit && !readOnly) setStatus(tf, "done"); return; }
     if (e.target.dataset.act !== "edit") return;
     var t = find(e.target); if (!t || !t.canEdit) return;
     editingId = t.id; deleteArmed = false;
     $("eTitle").value = t.title || ""; $("eOwner").value = t.owner || ""; $("eDue").value = t.due || "";
     $("ePriority").value = t.priority || "medium"; $("eStatus").value = t.status || "todo"; $("eNotes").value = t.notes || "";
     $("eTrip").value = t.tripId || "";
+    editSubs = subsOf(t).map(function (x) { return { title: x.title, done: x.done }; }); $("eSubNew").value = ""; drawEditSubs();
     $("eDelete").textContent = "Delete task"; $("eDelete").className = "btn ghost";
     $("eStamp").textContent = "Created " + fmtStamp(t.createdAt) + (t.createdByName ? " by " + t.createdByName : "") +
       (t.updatedAt ? " · Updated " + fmtStamp(t.updatedAt) + (t.updatedByName ? " by " + t.updatedByName : "") : "") +
@@ -1325,6 +1526,30 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
     var d = $("dlg");
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   });
+  var editSubs = [];
+  function drawEditSubs() {
+    var n = editSubs.length, d = editSubs.filter(function (x) { return x.done; }).length, pc = n ? Math.round(d / n * 100) : 0;
+    $("eSubProg").hidden = !n; $("eSubProg").className = "sprog" + (n && d === n ? " full" : "");
+    $("eSubProg").querySelector("i").style.width = pc + "%";
+    $("eSubProg").querySelector("b").textContent = pc + "% · " + d + " of " + n;
+    $("eSubCount").textContent = n ? "(" + d + " of " + n + " done)" : "(none)";
+    $("eSubs").innerHTML = editSubs.map(function (x, i) {
+      return '<li class="' + (x.done ? "done" : "") + '"><input type="checkbox" data-i="' + i + '"' + (x.done ? " checked" : "") + ' aria-label="Done: ' + esc(x.title) + '"><span>' + esc(x.title) +
+        '</span><button type="button" class="x" data-rm="' + i + '" aria-label="Remove sub-task ' + esc(x.title) + '" title="Remove">×</button></li>';
+    }).join("");
+    var opt = $("eStatus").querySelector('option[value="done"]');
+    var left = n - d; opt.disabled = !!left; opt.textContent = left ? "Done (finish sub-tasks)" : "Done";
+    if (left && $("eStatus").value === "done") $("eStatus").value = "doing";
+  }
+  function addEditSub() {
+    var v = $("eSubNew").value.trim(); if (!v) return;
+    if (editSubs.length >= 30) { $("eStamp").textContent = "A task can have up to 30 sub-tasks."; return; }
+    editSubs.push({ title: v.slice(0, 150), done: false }); $("eSubNew").value = ""; drawEditSubs(); $("eSubNew").focus();
+  }
+  $("eSubAdd").addEventListener("click", addEditSub);
+  $("eSubNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addEditSub(); } });
+  $("eSubs").addEventListener("change", function (e) { var i = Number(e.target.dataset.i); if (editSubs[i]) { editSubs[i].done = e.target.checked; drawEditSubs(); } });
+  $("eSubs").addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (b) { editSubs.splice(Number(b.dataset.rm), 1); drawEditSubs(); } });
   function closeDlg() { var d = $("dlg"); if (d.close) d.close(); else d.removeAttribute("open"); editingId = null; }
   $("eCancel").addEventListener("click", closeDlg);
   $("eDelete").addEventListener("click", function () {
@@ -1349,9 +1574,14 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzdWholh4b1Y5cQ9FgqpISwr6
       $("eStamp").textContent = "You can give tasks only to yourself or your team members: " + me.assignees.join(", ") + ".";
       $("eOwner").focus(); return;
     }
+    var pend = $("eSubNew").value.trim();
+    if (pend) { editSubs.push({ title: pend.slice(0, 150), done: false }); $("eSubNew").value = ""; }
+    if (s === "done" && editSubs.some(function (x) { return !x.done; })) { drawEditSubs(); s = $("eStatus").value; }
+    if (s === "todo" && editSubs.some(function (x) { return x.done; })) s = "doing";
     var n = Object.assign({}, t, {
       title: title, owner: $("eOwner").value.trim(), due: $("eDue").value, priority: $("ePriority").value,
-      status: s, notes: $("eNotes").value.trim(), tripId: tid, updatedAt: Date.now(), updatedByName: me.name
+      status: s, notes: $("eNotes").value.trim(), tripId: tid, updatedAt: Date.now(), updatedByName: me.name,
+      subtasks: editSubs.slice()
     });
     if (s === "done" && t.status !== "done") n.completedAt = Date.now();
     if (s !== "done") n.completedAt = null;
